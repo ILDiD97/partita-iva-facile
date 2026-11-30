@@ -7,7 +7,15 @@ App desktop (Electron) per una partita IVA:
 - **Simulatore app banca**: un telefono finto ripercorre il pagamento dell'F24 con i campi già pieni; clicchi un valore per copiarlo e lo riporti a mano nell'app vera. Non esegue pagamenti.
 - **Guida Sella** e **Scadenze e codici**.
 
-## Avvio
+## Installazione e aggiornamenti
+
+Scarica `Partita-IVA-facile-Setup-….exe` dalle [Releases](https://github.com/ILDiD97/partita-iva-facile/releases/latest)
+e installalo (Windows può mostrare l'avviso SmartScreen: "Ulteriori informazioni" → "Esegui comunque").
+
+Ogni push sul ramo `main` crea da solo una nuova versione (`.github/workflows/release.yml`):
+l'app installata la scarica in background e chiede di riavviarsi.
+
+## Avvio in sviluppo
 
 ```
 npm install

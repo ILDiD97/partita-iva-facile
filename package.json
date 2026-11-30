@@ -42,7 +42,7 @@
       "provider": "github",
       "owner": "ILDiD97",
       "repo": "partita-iva-facile",
-      "releaseType": "release"
+      "releaseType": "draft"
     }
   },
   "devDependencies": {

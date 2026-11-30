@@ -18,9 +18,9 @@ jobs:
   release:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -35,7 +35,15 @@ jobs:
         shell: bash
         run: npm version "0.2.${{ github.run_number }}" --no-git-tag-version
 
-      - name: Crea e pubblica l'installer
+      # electron-builder carica l'installer in una bozza di release...
+      - name: Crea l'installer e caricalo in bozza
         run: npm run release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # ...che qui diventa pubblica (crea anche il tag): solo allora le app la vedono
+      - name: Pubblica la release
+        shell: bash
+        run: gh release edit "v0.2.${{ github.run_number }}" --draft=false --latest --target "${{ github.sha }}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
