@@ -49,6 +49,7 @@ jobs:
             "dist/Partita-IVA-facile-Setup-$V.exe.blockmap" \
             dist/latest.yml \
             --title "$V" --target "${{ github.sha }}" --latest \
-            --notes "Versione $V — ${{ github.event.head_commit.message || 'build manuale' }}"
+            --notes "Versione $V — ${MESSAGGIO%%$'\n'*}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MESSAGGIO: ${{ github.event.head_commit.message || 'build manuale' }}
