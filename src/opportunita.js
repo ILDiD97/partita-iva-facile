@@ -1,7 +1,7 @@
 // Cerca annunci di lavoro su fonti pubbliche che lo permettono (API o feed ufficiali).
 // Restituisce tutti gli annunci normalizzati; il filtro per parole chiave lo fa l'app.
-// Fonti: Mastodon gamedev.place, Hacker News (Algolia), Remotive, Remote OK, We Work Remotely.
-// Remotive e Remote OK chiedono di citarli come fonte e di linkare l'annuncio: l'app lo fa.
+// Fonti: Himalayas, Mastodon (gamedev.place e mastodon.social), Hacker News (Algolia), Remotive, Remote OK, We Work Remotely.
+// Himalayas, Remotive e Remote OK chiedono di citarli come fonte e di linkare l'annuncio: l'app lo fa.
 
 const UA = 'partita-iva-facile (app desktop; https://github.com/ILDiD97/partita-iva-facile)';
 const GIORNI_MAX = 45; // annunci più vecchi non interessano
@@ -29,9 +29,14 @@ const breve = (s, n = 600) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '
 const recente = d => Date.now() - new Date(d).getTime() < GIORNI_MAX * 864e5;
 
 async function mastodon() {
-  const tag = ['gamedevjobs', 'gamejobs', 'hiring', 'unityjobs', 'unrealjobs'];
-  const liste = await Promise.all(tag.map(t => prendi(`https://mastodon.gamedev.place/api/v1/timelines/tag/${t}?limit=40`).catch(() => [])));
-  return liste.flat().map(s => {
+  // lo stesso post può arrivare da entrambi i server: l'id è l'uri originale, quindi i doppioni si eliminano dopo
+  const richieste = [
+    ...['gamedevjobs', 'gamejobs', 'hiring', 'unityjobs', 'unrealjobs'].map(t => `https://mastodon.gamedev.place/api/v1/timelines/tag/${t}?limit=40`),
+    ...['gamedevjobs', 'gamejobs', 'gamedevjob'].map(t => `https://mastodon.social/api/v1/timelines/tag/${t}?limit=40`),
+  ];
+  const liste = await Promise.all(richieste.map(u => prendi(u).catch(() => [])));
+  // le risposte e le citazioni ("RE: …") di altri post non sono annunci
+  return liste.flat().filter(s => !s.in_reply_to_id && !/^\s*(<[^>]+>\s*)*RE:\s/i.test(s.content || '')).map(s => {
     const corpo = testo(s.content);
     return {
       id: 'mastodon:' + s.uri, fonte: 'Mastodon', fonteUrl: 'https://mastodon.gamedev.place',
@@ -60,7 +65,7 @@ async function hackerNews() {
         out.push({
           id: 'hn:' + c.objectID, fonte: 'Hacker News', fonteUrl: 'https://news.ycombinator.com',
           titolo: breve(corpo.split('\n')[0], 120), testo: breve(corpo), url: `https://news.ycombinator.com/item?id=${c.objectID}`,
-          data: c.created_at, autore: c.author,
+          data: c.created_at, autore: c.author, tipo: tipo === 'freelance' ? 'Freelance' : '',
         });
       }
     }
@@ -83,7 +88,19 @@ async function remoteOk() {
   return r.filter(j => j.id && j.position).map(j => ({
     id: 'remoteok:' + j.id, fonte: 'Remote OK', fonteUrl: 'https://remoteok.com',
     titolo: `${j.position} — ${j.company}`, testo: breve(testo(j.description)) + (j.tags?.length ? `\nTag: ${j.tags.join(', ')}` : ''),
-    url: j.url, data: j.date, autore: j.company,
+    url: j.url, data: j.date, autore: j.company, tipo: (j.tags || []).find(t => /contract|freelance|part.?time/i.test(t)) || '',
+  }));
+}
+
+async function himalayas() {
+  // ricerca per testo, solo annunci a cui si può rispondere dall'Italia; 20 risultati per pagina
+  const ricerche = [['unity', 1], ['unity', 2], ['unreal engine', 1], ['unreal engine', 2], ['game developer', 1], ['gameplay programmer', 1]];
+  const liste = await Promise.all(ricerche.map(([q, p]) => prendi(`https://himalayas.app/jobs/api/search?q=${encodeURIComponent(q)}&country=Italy&page=${p}`).then(r => r.jobs || []).catch(() => [])));
+  return liste.flat().map(j => ({
+    id: 'himalayas:' + j.guid, fonte: 'Himalayas', fonteUrl: 'https://himalayas.app',
+    titolo: `${j.title} — ${j.companyName}`, testo: breve(testo(j.description || j.excerpt)), url: j.applicationLink || j.guid,
+    data: new Date((+j.pubDate || 0) * 1000).toISOString(), autore: j.companyName, tipo: j.employmentType || '',
+    paesi: Array.isArray(j.locationRestrictions) ? j.locationRestrictions : null,
   }));
 }
 
@@ -101,7 +118,7 @@ async function weWorkRemotely() {
   });
 }
 
-const FONTI = { Mastodon: mastodon, 'Hacker News': hackerNews, Remotive: remotive, 'Remote OK': remoteOk, 'We Work Remotely': weWorkRemotely };
+const FONTI = { Himalayas: himalayas, Mastodon: mastodon, 'Hacker News': hackerNews, Remotive: remotive, 'Remote OK': remoteOk, 'We Work Remotely': weWorkRemotely };
 
 async function cercaOpportunita() {
   const esiti = await Promise.allSettled(Object.values(FONTI).map(f => f()));
@@ -112,7 +129,9 @@ async function cercaOpportunita() {
     else stato[nome] = 'errore: ' + (e.reason?.message || e.reason);
   });
   const visti = new Set();
-  const puliti = annunci.filter(a => a.url && /^https:\/\//.test(a.url) && a.data && recente(a.data) && !visti.has(a.id) && visti.add(a.id));
+  // stesso annuncio pubblicato due volte (o trovato da due ricerche): conta una volta sola
+  const chiave = a => [a.id, (a.titolo + '|' + a.autore).toLowerCase()];
+  const puliti = annunci.filter(a => a.url && /^https:\/\//.test(a.url) && a.data && recente(a.data) && !chiave(a).some(k => visti.has(k)) && chiave(a).every(k => visti.add(k)));
   return { annunci: puliti, stato, quando: new Date().toISOString() };
 }
 

@@ -7,8 +7,8 @@ const STATI = {
   nuovo: 'Da contattare', contattato: 'Contattato', trattativa: 'In trattativa',
   preventivo: 'Preventivo inviato', vinto: 'Lavoro confermato', perso: 'Perso / non ora',
 };
-const CANALI = ['LinkedIn', 'Upwork', 'Fiverr', 'Malt', 'itch.io', 'Discord', 'Game jam', 'Passaparola', 'Email diretta', 'Il mio sito', 'Evento / fiera', 'Mastodon', 'Hacker News', 'Remotive', 'Remote OK', 'We Work Remotely', 'Altro'];
-const CANALI_EN = ['Upwork', 'Fiverr', 'Mastodon', 'Hacker News', 'Remotive', 'Remote OK', 'We Work Remotely'];
+const CANALI = ['LinkedIn', 'Upwork', 'Fiverr', 'Malt', 'itch.io', 'Discord', 'Game jam', 'Passaparola', 'Email diretta', 'Il mio sito', 'Evento / fiera', 'Mastodon', 'Hacker News', 'Remotive', 'Remote OK', 'We Work Remotely', 'Himalayas', 'Altro'];
+const CANALI_EN = ['Upwork', 'Fiverr', 'Mastodon', 'Hacker News', 'Remotive', 'Remote OK', 'We Work Remotely', 'Himalayas'];
 const attivo = c => c.stato !== 'vinto' && c.stato !== 'perso';
 const oggiIso = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const traGiorni = n => { const d = new Date(); d.setDate(d.getDate() + n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };

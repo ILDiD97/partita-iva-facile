@@ -186,17 +186,20 @@
         <button class="btn small" id="oppCerca">Cerca ora</button>
       </div>
     </div>
-    <p class="hint">Ogni 6 ore l'app controlla da sola le bacheche pubbliche che lo permettono (Mastodon gamedev.place, Hacker News, Remotive, Remote OK, We Work Remotely) e ti mostra solo gli annunci con le tue parole chiave. Le altre fonti le apri con un clic qui sotto.</p>
+    <p class="hint">Ogni 6 ore l'app controlla da sola le bacheche pubbliche che lo permettono (Himalayas, Mastodon, Hacker News, Remotive, Remote OK, We Work Remotely) e ti mostra solo gli annunci con le tue parole chiave, divisi in sezioni.</p>
+    <div class="chips" id="oppSezioni"></div>
+    <div class="chips" id="oppFonti"></div>
     <div id="oppLista"></div>
     <details>
-      <summary>Parole chiave e altre fonti</summary>
+      <summary>Parole chiave</summary>
       <div class="row2">
         <div><label for="oppParole">Cerca annunci che contengono (separate da virgola)</label><input id="oppParole"></div>
         <div><label for="oppEscludi">Ma non quelli che contengono</label><input id="oppEscludi"></div>
       </div>
-      <h3>Da aprire a mano (non permettono la lettura automatica)</h3>
-      <div class="flex" id="oppLink"></div>
     </details>
+    <h3>Altri siti da aprire a mano</h3>
+    <p class="hint" style="margin-top:0">Non permettono la lettura automatica: le ricerche sono già impostate su Unity e Unreal.</p>
+    <div id="oppLink"></div>
   </div>
 
   <div class="grid">
