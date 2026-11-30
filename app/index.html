@@ -237,11 +237,23 @@
         <div><label for="msgTipo">Tipo di messaggio</label><select id="msgTipo"></select></div>
         <div><label for="msgCli">Per</label><select id="msgCli"></select></div>
       </div>
-      <textarea id="msgTesto" rows="11" style="margin-top:10px"></textarea>
-      <div class="flex" style="margin-top:8px">
-        <button class="btn small" id="msgCopia">Copia</button>
-        <span class="hint">Pronto da inviare. Se aggiungi una riga personale sul loro progetto, le risposte aumentano.</span>
+      <div class="row2" style="margin-top:10px">
+        <div>
+          <label for="msgTesto" id="msgLabIt">Italiano</label>
+          <textarea id="msgTesto" rows="16"></textarea>
+          <button class="btn small" id="msgCopia" style="margin-top:6px">Copia italiano</button>
+        </div>
+        <div>
+          <label for="msgTestoEn" id="msgLabEn">English</label>
+          <textarea id="msgTestoEn" rows="16"></textarea>
+          <button class="btn small" id="msgCopiaEn" style="margin-top:6px">Copy English</button>
+        </div>
       </div>
+      <div class="flex" style="margin-top:8px">
+        <button class="btn ghost small" id="msgAltra">Altra versione</button>
+        <span class="hint" id="msgInfo"></span>
+      </div>
+      <p class="hint">Pronto da inviare. Se aggiungi una riga personale sul loro progetto, le risposte aumentano.</p>
       <div class="note warn" id="msgProfilo" style="display:none">Inserisci una volta nome e sito qui sotto: poi i messaggi sono completi, da copiare e inviare così come sono.</div>
       <details id="msgDati">
         <summary>I tuoi dati nei messaggi</summary>
@@ -253,7 +265,7 @@
         <input id="ioEmail" type="email" placeholder="facoltativa">
         <label for="ioCosa">Cosa fai, in una frase</label>
         <input id="ioCosa" value="sviluppo di videogiochi ed esperienze interattive con Unity e Unreal Engine">
-        <label for="ioCosaEn">La stessa frase in inglese (per gli annunci esteri)</label>
+        <label for="ioCosaEn">La stessa frase in inglese (per i messaggi in inglese)</label>
         <input id="ioCosaEn" value="games and interactive experiences with Unity (C#) and Unreal Engine (C++ / Blueprint)">
       </details>
     </div>

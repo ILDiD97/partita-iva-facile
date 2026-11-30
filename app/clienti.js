@@ -235,7 +235,8 @@ $('#pvAssegna').onclick = () => {
 };
 
 /* ---------- messaggi pronti ---------- */
-// Messaggi completi, senza parti da riempire: usano i tuoi dati (inseriti una volta) e quelli del contatto.
+// Ogni messaggio esce completo in italiano e in inglese. Le frasi hanno più varianti: quando copi un
+// messaggio, quella combinazione viene segnata come inviata e non ti viene più proposta.
 const PROFILO_IDS = ['ioNome', 'ioSito', 'ioEmail', 'ioCosa', 'ioCosaEn'];
 { const s = store.get('profilo', null); if (s) PROFILO_IDS.forEach(id => { if (s[id]) $('#' + id).value = s[id]; }); }
 const profilo = () => ({
@@ -244,109 +245,196 @@ const profilo = () => ({
 });
 PROFILO_IDS.forEach(id => $('#' + id).addEventListener('input', () => { store.set('profilo', Object.fromEntries(PROFILO_IDS.map(k => [k, $('#' + k).value]))); scriviMsg(); }));
 
+const inglese = c => CANALI_EN.includes(c.canale);
 // "Ciao Marco," ma non con un nome utente tipo mario@mastodon.social o con il nome della bacheca
 const nomeVero = c => c.nome && !/[@/]/.test(c.nome) && !CANALI.includes(c.nome) ? c.nome.split(' ')[0] : '';
-const ciao = c => nomeVero(c) ? `Ciao ${nomeVero(c)},` : 'Ciao,';
-const hi = c => nomeVero(c) ? `Hi ${nomeVero(c)},` : 'Hi there,';
 const firma = io => [io.nome, io.sito, io.email].filter(Boolean).join('\n');
-const annuncio = c => (c.note || '').split('\n')[0].trim().replace(/[.!:]+$/, '').slice(0, 90);
-const entro = n => new Date(traGiorni(n) + 'T00:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
-const dove = io => io.sito ? `\nQui trovi i miei progetti e i servizi che offro: ${io.sito}\n` : '';
+// titolo dell'annuncio, solo per i contatti presi da una bacheca (le note degli altri sono appunti tuoi)
+const annuncio = c => inglese(c) ? (c.note || '').split('\n')[0].trim().replace(/[.!:]+$/, '').slice(0, 90) : '';
+const entro = (n, L) => new Date(traGiorni(n) + 'T00:00:00').toLocaleDateString(L ? 'en-GB' : 'it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+const soldi = (n, L) => L ? (+n).toLocaleString('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }) : eur(+n);
 
+// pezzi comuni: ogni opzione è [italiano, inglese]
+const saluto = c => { const n = nomeVero(c); return n
+  ? [[`Ciao ${n},`, `Hi ${n},`], [`Buongiorno ${n},`, `Hello ${n},`], [`Ciao ${n}!`, `Dear ${n},`]]
+  : [['Ciao,', 'Hi there,'], ['Buongiorno,', 'Hello,'], ['Salve,', 'Hello there,']]; };
+const sito = io => io.sito
+  ? [[`Qui trovi i miei progetti e i servizi che offro: ${io.sito}`, `You can find my projects and services here: ${io.sito}`],
+     [`Alcuni lavori recenti sono sul mio sito: ${io.sito}`, `Some of my recent work is on my site: ${io.sito}`],
+     [`Portfolio e servizi: ${io.sito}`, `Portfolio and services: ${io.sito}`]]
+  : [['', '']];
+const CHIUSURE = [['Grazie e buon lavoro,', 'Thanks, and have a good day,'], ['A presto,', 'Talk soon,'], ['Un saluto,', 'Best regards,'],
+  ['Buona giornata,', 'Have a great day,'], ['Grazie,', 'Thanks,'], ['Cordiali saluti,', 'Kind regards,']];
+const chi = (io, L) => L ? (io.nome ? `${io.nome}, a freelance game developer` : 'a freelance game developer')
+  : (io.nome ? `${io.nome}, game developer freelance` : 'un game developer freelance');
+// "Ciao Marco!" vuole la maiuscola dopo, "Ciao Marco," no
+const attacca = (sal, testo) => sal.endsWith('!') || sal.endsWith('.') ? testo[0].toUpperCase() + testo.slice(1) : testo;
+
+// ogni modello riceve s(opzioni) che sceglie una variante e L (0 italiano, 1 inglese); restituisce i paragrafi
 const MESSAGGI = {
-  primo: ['Primo contatto a uno studio o agenzia', (c, io) =>
-`${ciao(c)}
-
-sono ${io.nome ? io.nome + ', game developer freelance' : 'un game developer freelance'}: mi occupo di ${io.cosa}.
-
-${c.azienda ? `Seguo i lavori di ${c.azienda} e mi piacerebbe collaborare con voi.` : 'Mi piacerebbe collaborare con voi.'} Se vi capita di avere picchi di lavoro o progetti da prototipare in fretta, posso darvi una mano come supporto esterno: gameplay, IA dei nemici, generazione procedurale, VR/AR, multiplayer, tool per l'editor e ottimizzazione.
-${dove(io)}
-Ti va una chiamata di 15 minuti nelle prossime settimane per capire se posso esservi utile?
-
-Grazie e buon lavoro,
-${firma(io)}`],
-  risposta: ['Risposta a chi ti ha chiesto un lavoro', (c, io) =>
-`${ciao(c)}
-
-grazie per avermi scritto! Il progetto mi interessa. Per prepararti un preventivo preciso mi servono alcune informazioni:
-
-1. Su quali piattaforme deve girare (PC, console, mobile, VR)?
-2. Hai già un documento di design, delle reference o degli asset grafici?
-3. Entro quando ti serve una prima versione giocabile, e la consegna finale?
-4. Hai un budget indicativo in mente?
-
-Se preferisci ne parliamo in una breve chiamata: dimmi tu quando ti è comodo.
-
-A presto,
-${firma(io)}`],
-  followup: ['Follow-up dopo qualche giorno di silenzio', (c, io) =>
-`${ciao(c)}
-
-ti riscrivo per sapere se hai avuto modo di leggere il mio messaggio. So che i periodi sono pieni, quindi nessuna fretta: se ora non è il momento, dimmelo pure e ti ricontatto più avanti.
-${dove(io)}
-Buona giornata,
-${firma(io)}`],
-  preventivo: ['Invio del preventivo', (c, io) =>
-`${ciao(c)}
-
-come d'accordo ti mando il preventivo per il progetto${c.valore ? ` (${eur(+c.valore)})` : ''}. Ho diviso il lavoro in tappe, con una prima versione giocabile da provare presto, così puoi vedere i progressi e correggere la rotta prima che costi caro.
-
-Il preventivo è valido 30 giorni. Se qualcosa non torna o vuoi ridurre il perimetro per stare in un budget diverso, ne parliamo volentieri.
-
-Grazie,
-${firma(io)}`],
-  sollecito: ['Chiedere risposta a un preventivo', (c, io) =>
-`${ciao(c)}
-
-ti scrivo per sapere se hai avuto modo di valutare il preventivo. Se ci sono dubbi su tempi, costi o su cosa è incluso, posso adattarlo o spiegarti meglio le singole voci.
-
-Per organizzare il calendario dei prossimi mesi mi servirebbe una risposta entro ${entro(7)}: dopo quella data non posso garantire gli stessi tempi di consegna.
-
-Grazie,
-${firma(io)}`],
-  referenza: ['Chiedere una referenza a un cliente soddisfatto', (c, io) =>
-`${ciao(c)}
-
-è stato un piacere lavorare con ${c.azienda || 'te'}! Avrei due piccole richieste:
-
-1. Mi scriveresti due righe su com'è andata, da mettere nel mio portfolio e su LinkedIn?
-2. Se conosci qualcuno che potrebbe aver bisogno di uno sviluppatore di videogiochi, mi faresti il suo nome?
-
-In ogni caso resto disponibile per le prossime versioni del progetto.
-
-Grazie ancora,
-${firma(io)}`],
-  upwork: ['Risposta a un annuncio (in inglese)', (c, io) =>
-`${hi(c)}
-
-I read your post${annuncio(c) ? ` "${annuncio(c)}"` : ''} and I'd be glad to help. I'm a freelance game developer: ${io.cosaEn}. I've worked on PC, console, mobile and VR/AR projects, covering gameplay, enemy AI, procedural generation, multiplayer and editor tools.
-
-How I would approach it:
-1. A short call or chat to agree on scope, priorities and deadline.
-2. A first playable build within 1–2 weeks, so you can see progress early.
-3. Regular builds until delivery, then the full source project and documentation.
-${io.sito ? `\nPortfolio and services: ${io.sito}\n` : ''}
-Could you tell me your timeline and whether you already have art assets or a design document? Then I'll send you a precise estimate.
-
-Best regards,
-${firma(io)}`],
-  followupEn: ['Follow-up (in inglese)', (c, io) =>
-`${hi(c)}
-
-I'm following up on my message${annuncio(c) ? ` about "${annuncio(c)}"` : ''}. If the role is still open I'd be happy to have a quick chat; if you've already found someone, no worries, and good luck with the project!
-${io.sito ? `\nPortfolio: ${io.sito}\n` : ''}
-Best regards,
-${firma(io)}`],
+  primo: ['Primo contatto a uno studio o agenzia', (c, io, s, L) => {
+    const sal = s(saluto(c)), az = c.azienda;
+    return [sal,
+      attacca(sal, s([[`sono ${chi(io, 0)}: mi occupo di ${io.cosa}.`, `I'm ${chi(io, 1)}: I build ${io.cosaEn}.`],
+        [`mi presento: sono ${chi(io, 0)} e mi occupo di ${io.cosa}.`, `Let me introduce myself: I'm ${chi(io, 1)} specialising in ${io.cosaEn}.`],
+        [`ti scrivo perché sono ${chi(io, 0)}: mi occupo di ${io.cosa}.`, `I'm reaching out because I'm ${chi(io, 1)}, focused on ${io.cosaEn}.`]])),
+      s(az ? [[`Seguo i lavori di ${az} e mi piacerebbe collaborare con voi.`, `I've been following ${az}'s work and would love to collaborate.`],
+              [`Ho visto i progetti di ${az} e credo di potervi essere utile.`, `I've seen ${az}'s projects and I think I could be useful to your team.`],
+              [`Mi piacerebbe molto lavorare con ${az}.`, `I'd really like to work with ${az}.`]]
+           : [['Mi piacerebbe collaborare con voi.', "I'd love to collaborate with you."],
+              ['Credo di potervi essere utile.', 'I think I could be useful to your team.'],
+              ['Mi piacerebbe lavorare con il vostro team.', "I'd like to work with your team."]]) + ' ' +
+      s([['Se vi capita di avere picchi di lavoro o progetti da prototipare in fretta, posso darvi una mano come supporto esterno', 'If you ever have workload peaks or projects to prototype quickly, I can help as external support'],
+         ["Quando c'è da rinforzare il team per una scadenza o da provare un'idea in poco tempo, posso affiancarvi da esterno", 'When you need extra hands before a deadline or want to test an idea quickly, I can join you as an external developer'],
+         ['Posso lavorare con voi a progetto, senza impegni lunghi, quando serve un programmatore in più', 'I can work with you on a per-project basis, with no long commitment, whenever you need an extra programmer']]) + ': ' +
+      s([["gameplay, IA dei nemici, generazione procedurale, VR/AR, multiplayer, tool per l'editor e ottimizzazione", 'gameplay, enemy AI, procedural generation, VR/AR, multiplayer, editor tools and optimisation'],
+         ["prototipi giocabili, sistemi di gameplay, VR/AR, tool per l'editor e ottimizzazione delle prestazioni", 'playable prototypes, gameplay systems, VR/AR, editor tools and performance optimisation'],
+         ['meccaniche di gioco, IA, multiplayer, VR/AR e strumenti per il team', 'game mechanics, AI, multiplayer, VR/AR and tools for the team']]) + '.',
+      s(sito(io)),
+      s([['Ti va una chiamata di 15 minuti nelle prossime settimane per capire se posso esservi utile?', 'Would you be open to a 15-minute call in the next few weeks to see if I could help?'],
+         ['Se vi può interessare, ti mando volentieri qualche esempio più vicino ai vostri progetti, oppure ci sentiamo 15 minuti quando ti è comodo.', "If it sounds interesting, I'm happy to send examples closer to your projects, or we could have a quick 15-minute call whenever suits you."],
+         ['Hai 15 minuti questa settimana o la prossima per una chiamata veloce?', 'Do you have 15 minutes this week or next for a quick call?']]),
+      s(CHIUSURE) + '\n' + firma(io)];
+  }],
+  annuncio: ['Risposta a un annuncio di lavoro', (c, io, s, L) => {
+    const sal = s(saluto(c)), a = annuncio(c);
+    return [sal,
+      attacca(sal, s(a ? [[`ho letto il tuo annuncio "${a}" e mi farebbe piacere darti una mano.`, `I read your post "${a}" and I'd be glad to help.`],
+                          [`ti scrivo per il tuo annuncio "${a}": credo di essere la persona giusta.`, `I'm writing about your post "${a}": I think I'm a good fit.`],
+                          [`ho visto "${a}" e mi interessa molto.`, `I saw "${a}" and I'm very interested.`]]
+                       : [['ho letto il tuo annuncio e mi farebbe piacere darti una mano.', "I read your post and I'd be glad to help."],
+                          ['ti scrivo per il tuo annuncio: credo di essere la persona giusta.', "I'm writing about your job post: I think I'm a good fit."],
+                          ['ho visto la tua ricerca e mi interessa molto.', "I saw you're looking for a developer and I'm very interested."]])) + ' ' +
+      s([[`Sono ${chi(io, 0)}: mi occupo di ${io.cosa}.`, `I'm ${chi(io, 1)} working on ${io.cosaEn}.`],
+         [`Lavoro come game developer freelance: ${io.cosa}.`, `I work as a freelance game developer: ${io.cosaEn}.`]]),
+      s([["Ho lavorato su progetti per PC, console, mobile e VR/AR, occupandomi di gameplay, IA dei nemici, generazione procedurale, multiplayer e tool per l'editor.", "I've worked on PC, console, mobile and VR/AR projects, covering gameplay, enemy AI, procedural generation, multiplayer and editor tools."],
+         ["Ho seguito progetti su PC, console, mobile e VR/AR: gameplay, IA, generazione procedurale, multiplayer e tool per l'editor.", "I've delivered projects on PC, console, mobile and VR/AR: gameplay, AI, procedural generation, multiplayer and editor tools."]]),
+      s([['Come lavorerei:', 'How I would approach it:'], ['La mia proposta:', 'My plan:']]) + '\n' +
+      '1. ' + s([['Una breve chiamata o chat per definire obiettivi, priorità e scadenza.', 'A short call or chat to agree on scope, priorities and deadline.'],
+                 ['Prima di tutto chiariamo insieme cosa serve e per quando.', 'First, we agree together on what you need and by when.']]) + '\n' +
+      '2. ' + s([['Una prima versione giocabile entro 1-2 settimane, così vedi subito i progressi.', 'A first playable build within 1–2 weeks, so you can see progress early.'],
+                 ['Ti mando presto una build giocabile da provare, poi aggiornamenti regolari.', 'You get an early playable build to try, then regular updates.']]) + '\n' +
+      '3. ' + s([['Alla consegna ricevi il progetto completo con i sorgenti e la documentazione.', 'On delivery you receive the full source project and documentation.'],
+                 ['Alla fine ti consegno sorgenti, build e una breve documentazione.', 'At the end I hand over the source, the builds and short documentation.']]),
+      s(sito(io)),
+      s([['Mi diresti i tempi e se hai già grafica o un documento di design? Così ti mando un preventivo preciso.', "Could you tell me your timeline and whether you already have art assets or a design document? Then I'll send you a precise estimate."],
+         ['Se mi dici scadenza e budget indicativo, ti preparo una stima precisa.', "If you share your deadline and a rough budget, I'll prepare a precise estimate."],
+         ['Possiamo sentirci quando vuoi: intanto mi basta sapere scadenza e materiale già pronto per darti una stima.', 'Happy to chat whenever suits you; meanwhile, knowing your deadline and any existing assets is enough for me to give you an estimate.']]),
+      s(CHIUSURE) + '\n' + firma(io)];
+  }],
+  risposta: ['Risposta a chi ti ha chiesto un lavoro', (c, io, s, L) => {
+    const sal = s(saluto(c));
+    return [sal,
+      attacca(sal, s([['grazie per avermi scritto! Il progetto mi interessa.', "Thanks for reaching out! I'm interested in the project."],
+                      ['grazie del messaggio, il progetto mi piace molto.', 'Thanks for your message, I really like the project.'],
+                      ['grazie per la richiesta: il progetto mi incuriosisce.', 'Thanks for getting in touch, the project sounds great.']])) + ' ' +
+      s([['Per prepararti un preventivo preciso mi servono alcune informazioni:', 'To prepare an accurate quote I need a few details:'],
+         ['Per darti tempi e costi precisi ti chiedo qualche dettaglio:', 'To give you accurate timing and costs, could you tell me:']]) + '\n\n' +
+      (L ? ['1. Which platforms should it run on (PC, console, mobile, VR)?', '2. Do you already have a design document, references or art assets?',
+            '3. When do you need a first playable version, and the final delivery?', '4. Do you have a rough budget in mind?']
+         : ['1. Su quali piattaforme deve girare (PC, console, mobile, VR)?', '2. Hai già un documento di design, delle reference o degli asset grafici?',
+            '3. Entro quando ti serve una prima versione giocabile, e la consegna finale?', '4. Hai un budget indicativo in mente?']).join('\n'),
+      s([['Se preferisci ne parliamo in una breve chiamata: dimmi tu quando ti è comodo.', 'If you prefer, we can discuss it on a short call: just let me know when suits you.'],
+         ['Se ti è più comodo, possiamo anche sentirci al telefono o in videochiamata.', "If it's easier, we can also talk it through on a call."]]),
+      s(CHIUSURE) + '\n' + firma(io)];
+  }],
+  followup: ['Follow-up dopo qualche giorno di silenzio', (c, io, s, L) => {
+    const sal = s(saluto(c)), a = annuncio(c), rIt = a ? ` sul tuo annuncio "${a}"` : '', rEn = a ? ` about "${a}"` : '';
+    return [sal,
+      attacca(sal, s([[`ti riscrivo per sapere se hai avuto modo di leggere il mio messaggio${rIt}.`, `I'm following up on my message${rEn}.`],
+                      [`torno a scriverti dopo il mio ultimo messaggio${rIt}.`, `Just checking in after my last message${rEn}.`],
+                      [`volevo sapere se hai visto il mio messaggio${rIt}.`, `I wanted to check whether you saw my message${rEn}.`]])) + ' ' +
+      s([['So che i periodi sono pieni, quindi nessuna fretta: se ora non è il momento, dimmelo pure e ti ricontatto più avanti.', "I know things get busy, so no rush: if now isn't the right time, just let me know and I'll get back to you later."],
+         ['Se cercate ancora qualcuno mi farebbe piacere fare due chiacchiere; se avete già trovato, nessun problema e in bocca al lupo per il progetto!', "If you're still looking I'd be happy to have a quick chat; if you've already found someone, no worries, and good luck with the project!"],
+         ['Resto a disposizione se vuoi approfondire; se invece non fa per voi, basta una riga e non ti disturbo più.', "I'm available if you'd like to discuss further; if it's not a fit, a quick line is enough and I won't bother you again."]]),
+      s(sito(io)),
+      s(CHIUSURE) + '\n' + firma(io)];
+  }],
+  preventivo: ['Invio del preventivo', (c, io, s, L) => {
+    const sal = s(saluto(c)), v = c.valore ? ` (${soldi(c.valore, L)})` : '';
+    return [sal,
+      attacca(sal, s([[`come d'accordo ti mando il preventivo per il progetto${v}.`, `As agreed, here is the quote for the project${v}.`],
+                      [`ecco il preventivo di cui abbiamo parlato${v}.`, `Here is the quote we discussed${v}.`],
+                      [`ti allego il preventivo per il progetto${v}.`, `Please find attached the quote for the project${v}.`]])) + ' ' +
+      s([['Ho diviso il lavoro in tappe, con una prima versione giocabile da provare presto, così puoi vedere i progressi e correggere la rotta prima che costi caro.', "I've split the work into milestones, with an early playable build, so you can see progress and change direction before it gets expensive."],
+         ['Il lavoro è diviso in tappe: dopo ognuna ricevi una versione da provare, così decidi tu se proseguire o cambiare qualcosa.', 'The work is split into milestones: after each one you get a build to try, so you decide whether to continue or change something.']]),
+      s([['Il preventivo è valido 30 giorni. Se qualcosa non torna o vuoi ridurre il perimetro per stare in un budget diverso, ne parliamo volentieri.', "The quote is valid for 30 days. If anything is unclear, or you'd like to reduce the scope to fit a different budget, I'm happy to discuss it."],
+         ['Resta valido 30 giorni. Se vuoi togliere o aggiungere qualcosa per adattarlo al budget, dimmelo e lo rivediamo insieme.', "It's valid for 30 days. If you'd like to remove or add something to fit your budget, let me know and we'll review it together."]]),
+      s(CHIUSURE) + '\n' + firma(io)];
+  }],
+  sollecito: ['Chiedere risposta a un preventivo', (c, io, s, L) => {
+    const sal = s(saluto(c)), d = entro(7, L);
+    return [sal,
+      attacca(sal, s([['ti scrivo per sapere se hai avuto modo di valutare il preventivo.', "I'm writing to ask whether you've had a chance to review the quote."],
+                      ["volevo sapere se hai potuto dare un'occhiata al preventivo.", "I wanted to check whether you've had a chance to look at the quote."]])) + ' ' +
+      s([['Se ci sono dubbi su tempi, costi o su cosa è incluso, posso adattarlo o spiegarti meglio le singole voci.', "If you have any questions about timing, costs or what's included, I can adjust it or explain each item."],
+         ['Se qualcosa non ti convince, posso rivederlo o spiegarti voce per voce cosa comprende.', "If something doesn't convince you, I can revise it or walk you through each item."]]),
+      s([[`Per organizzare il calendario dei prossimi mesi mi servirebbe una risposta entro ${d}: dopo quella data non posso garantire gli stessi tempi di consegna.`, `To plan my schedule for the coming months I'd need an answer by ${d}: after that date I can't guarantee the same delivery times.`],
+         [`Ti chiederei una risposta entro ${d}, così posso tenerti libero il posto in calendario.`, `Could you let me know by ${d}? That way I can keep the slot in my schedule free for you.`]]),
+      s(CHIUSURE) + '\n' + firma(io)];
+  }],
+  referenza: ['Chiedere una referenza a un cliente soddisfatto', (c, io, s, L) => {
+    const sal = s(saluto(c));
+    return [sal,
+      attacca(sal, s([[`è stato un piacere lavorare con ${c.azienda || 'te'}! Avrei due piccole richieste:`, `It was a pleasure working with ${c.azienda || 'you'}! I have two small requests:`],
+                      ['grazie ancora per il lavoro fatto insieme! Posso chiederti due piccoli favori?', 'Thanks again for the work we did together! Could I ask you two small favours?']])) + '\n\n' +
+      s([["1. Mi scriveresti due righe su com'è andata, da mettere nel mio portfolio e su LinkedIn?\n2. Se conosci qualcuno che potrebbe aver bisogno di uno sviluppatore di videogiochi, mi faresti il suo nome?",
+          '1. Would you write a couple of lines about how it went, for my portfolio and LinkedIn?\n2. If you know anyone who might need a game developer, could you introduce us?'],
+         ['1. Due righe di commento sul lavoro, da pubblicare sul mio sito e su LinkedIn.\n2. Il nome di qualcuno a cui potrebbe servire uno sviluppatore Unity o Unreal.',
+          '1. A short comment about the work, to publish on my site and LinkedIn.\n2. The name of someone who might need a Unity or Unreal developer.'],
+         ["1. Un breve commento sul progetto, che pubblicherei sul sito e su LinkedIn.\n2. Se ti viene in mente uno studio o un'azienda a cui potrei essere utile, mi basta un nome.",
+          "1. A brief comment on the project, which I'd publish on my site and LinkedIn.\n2. If a studio or company comes to mind that I could help, a name is all I need."]]),
+      s([['In ogni caso resto disponibile per le prossime versioni del progetto.', "Either way, I'm available for the next versions of the project."],
+         ['E naturalmente ci sono per aggiornamenti e nuove versioni.', "And of course I'm here for updates and new versions."],
+         ['Se servirà mettere mano di nuovo al gioco, sai dove trovarmi.', 'If the game ever needs more work, you know where to find me.']]),
+      s([['Grazie ancora,', 'Thanks again,'], ['Un caro saluto,', 'Warm regards,'], ['A presto,', 'Talk soon,']]) + '\n' + firma(io)];
+  }],
 };
 $('#msgTipo').innerHTML = Object.entries(MESSAGGI).map(([k, [t]]) => `<option value="${k}">${t}</option>`).join('');
-const inglese = c => CANALI_EN.includes(c.canale);
-const suggerito = c => inglese(c)
-  ? (c.stato === 'nuovo' ? 'upwork' : c.stato === 'vinto' ? 'referenza' : 'followupEn')
-  : (c.stato === 'nuovo' ? 'primo' : c.stato === 'preventivo' ? 'sollecito' : c.stato === 'vinto' ? 'referenza' : c.stato === 'trattativa' ? 'preventivo' : 'followup');
+const suggerito = c => c.stato === 'nuovo' ? (inglese(c) ? 'annuncio' : 'primo')
+  : c.stato === 'preventivo' ? 'sollecito' : c.stato === 'vinto' ? 'referenza' : c.stato === 'trattativa' ? 'preventivo' : 'followup';
+
+// generatore pseudo-casuale con seme: stesso seme, stesso testo (così il testo non cambia mentre scrivi i tuoi dati)
+const casuale = seme => () => { seme = seme + 0x6D2B79F5 | 0; let t = Math.imul(seme ^ seme >>> 15, 1 | seme); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+function genera(tipo, c, io, seme) {
+  const scelte = [], out = [];
+  for (const L of [0, 1]) {
+    const r = casuale(Math.imul(seme ^ 0x9E3779B9, 0x85EBCA6B));
+    const s = opz => { const i = Math.floor(r() * opz.length); if (!L) scelte.push(i); return opz[i][L]; };
+    out[L] = MESSAGGI[tipo][1](c, io, s, L).filter(Boolean).join('\n\n');
+  }
+  return { tipo, it: out[0], en: out[1], firma: scelte.join('.') };
+}
+let msgOra = null, msgAltra = 0, msgEvita = '';
+function scegliVersione(tipo, c, io) {
+  const inviati = store.get('msgInviati', {})[tipo] || [], usate = new Set(inviati);
+  const ultimi = [...inviati.slice(-6), msgEvita].filter(Boolean).map(f => f.split('.'));
+  // quante frasi ha in comune con gli ultimi messaggi inviati: si sceglie la versione più diversa
+  const somiglia = m => { const f = m.firma.split('.'); return ultimi.reduce((n, u) => n + f.filter((x, i) => x === u[i]).length, 0); };
+  const base = store.get('msgSeme', 1) * 7919 + msgAltra * 104729;
+  let meglio = null, ripetuta = null;
+  for (let t = 0; t < 120; t++) {
+    const m = genera(tipo, c, io, base + t);
+    if (usate.has(m.firma) || m.firma === msgEvita) { ripetuta ||= m; continue; }
+    m.punti = somiglia(m);
+    if (!meglio || m.punti < meglio.punti) meglio = m;
+  }
+  if (meglio) return { ...meglio, nuova: true, usate: usate.size };
+  // varianti esaurite: si dimenticano le più vecchie e si ricomincia, evitando comunque le ultime
+  const d = store.get('msgInviati', {});
+  if ((d[tipo] || []).length > 6) { d[tipo] = d[tipo].slice(-6); store.set('msgInviati', d); return scegliVersione(tipo, c, io); }
+  return { ...ripetuta, nuova: false, usate: usate.size };
+}
 function scriviMsg() {
   const c = clienti.find(x => x.id === $('#msgCli').value) || { nome: '', azienda: '' };
   const io = profilo();
-  $('#msgTesto').value = MESSAGGI[$('#msgTipo').value][1](c, io);
+  msgOra = scegliVersione($('#msgTipo').value, c, io);
+  $('#msgTesto').value = msgOra.it; $('#msgTestoEn').value = msgOra.en;
+  const en = inglese(c);
+  $('#msgLabIt').textContent = 'Italiano' + (c.id && !en ? ' · da usare per questo contatto' : '');
+  $('#msgLabEn').textContent = 'English' + (c.id && en ? ' · da usare per questo contatto' : '');
+  $('#msgInfo').textContent = (msgOra.nuova ? 'Versione mai inviata.' : 'Hai già usato tutte le varianti: questa è ripetuta.') +
+    (msgOra.usate ? ` Di questo messaggio ne hai già copiate ${msgOra.usate} diverse.` : ' Ogni volta che copi, il prossimo esce con parole diverse.');
   const manca = !io.nome || !io.sito;
   $('#msgProfilo').style.display = manca ? 'block' : 'none';
   if (manca) $('#msgDati').open = true;
@@ -356,8 +444,19 @@ function preparaMsg(id) {
   $('#msgCli').value = id; $('#msgTipo').value = suggerito(c);
   scriviMsg(); $('#msgTesto').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
-$('#msgTipo').onchange = scriviMsg; $('#msgCli').onchange = scriviMsg;
-$('#msgCopia').onclick = () => copia($('#msgTesto').value);
+// copiare = inviare: la combinazione di frasi viene segnata e non sarà più proposta
+function segnaInviato() {
+  if (!msgOra) return;
+  const d = store.get('msgInviati', {}), l = d[msgOra.tipo] ||= [];
+  if (l.includes(msgOra.firma)) return;
+  l.push(msgOra.firma); if (l.length > 500) l.shift();
+  store.set('msgInviati', d); store.set('msgSeme', store.get('msgSeme', 1) + 1);
+}
+$('#msgTipo').onchange = () => { msgEvita = ''; scriviMsg(); };
+$('#msgCli').onchange = () => { msgEvita = ''; scriviMsg(); };
+$('#msgCopia').onclick = () => { copia($('#msgTesto').value); segnaInviato(); };
+$('#msgCopiaEn').onclick = () => { copia($('#msgTestoEn').value); segnaInviato(); };
+$('#msgAltra').onclick = () => { msgEvita = msgOra?.firma || ''; msgAltra++; scriviMsg(); };
 
 /* ---------- piano per farti trovare ---------- */
 const PIANO = [
@@ -391,7 +490,7 @@ function renderClienti() {
   if ($('#pvCliente').value !== selP) $('#pvCliente').value = '';
   if ($('#msgCli').value !== selM) $('#msgCli').value = '';
   renderStats(); renderOggi(); renderCliLista(); renderPreventivo(); renderPiano();
-  if (!$('#msgTesto').value || document.activeElement !== $('#msgTesto')) scriviMsg();
+  if (![$('#msgTesto'), $('#msgTestoEn')].includes(document.activeElement)) scriviMsg();
 }
 onTab.clienti = renderClienti;
 aggiornaBadge();

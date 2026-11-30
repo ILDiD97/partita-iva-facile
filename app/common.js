@@ -16,7 +16,7 @@ function toast(msg) {
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 1800);
 }
 async function copia(testo) {
-  try { window.api ? await window.api.copia(testo) : await navigator.clipboard.writeText(testo); toast(`Copiato: ${testo}`); }
+  try { window.api ? await window.api.copia(testo) : await navigator.clipboard.writeText(testo); toast(testo.length > 40 ? "Copiato negli appunti" : `Copiato: ${testo}`); }
   catch (e) { toast('Non riesco a copiare'); }
 }
 
