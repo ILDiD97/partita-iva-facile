@@ -5,6 +5,10 @@ App desktop (Electron) per una partita IVA:
 - **Calcolo tasse**: confronta forfettario e ordinario con i parametri 2026.
 - **I miei F24**: importa il PDF dell'F24 del commercialista (trascinalo o usa "Importa PDF") e compila i campi da solo.
 - **Simulatore app banca**: un telefono finto ripercorre il pagamento dell'F24 con i campi già pieni; clicchi un valore per copiarlo e lo riporti a mano nell'app vera. Non esegue pagamenti.
+- **Clienti**: contatti con stato e promemoria su chi richiamare, calcolo di quanto chiedere
+  (quanto ti resta dopo tasse e contributi, tariffa necessaria per il netto che vuoi),
+  testo del preventivo, messaggi pronti da personalizzare e un piano per farti trovare.
+  I lavori confermati si portano nel Calcolo tasse.
 - **Guida Sella** e **Scadenze e codici**.
 
 ## Installazione e aggiornamenti

@@ -82,6 +82,7 @@ ol.steps li{counter-increment:s;position:relative;padding:0 0 14px 40px}
 ol.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;display:flex;align-items:center;justify-content:center}
 ol.steps li b{display:block}
 .muted{color:var(--muted)}
+a{color:var(--accent)}
 .wrap{overflow-x:auto}
 details{margin:8px 0} summary{cursor:pointer;font-weight:600}
 .flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -144,3 +145,30 @@ footer{max-width:1100px;margin:0 auto;padding:0 16px 30px;color:var(--muted);fon
 .dots i.on{background:var(--accent)}
 .okbig{text-align:center;padding:30px 10px}
 .okbig .c{width:72px;height:72px;border-radius:50%;background:#1d8a52;color:#fff;font-size:38px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+
+/* ---------- clienti ---------- */
+.cnt:empty{display:none}
+.cnt{display:inline-block;min-width:18px;padding:0 5px;border-radius:99px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;margin-left:2px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+@media (max-width:820px){.stats{grid-template-columns:1fr 1fr}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat .l{font-size:12px;color:var(--muted)}
+.stat .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat .s{font-size:12px;color:var(--muted)}
+.cli{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.cli .top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.cli .nm{font-weight:600}
+.cli .meta{font-size:13px;color:var(--muted)}
+.cli.chiuso{opacity:.6}
+.st{font-size:12px;padding:2px 8px;border-radius:99px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+.st.vinto{background:var(--good-soft);color:var(--good)}
+.st.perso{background:var(--line);color:var(--muted)}
+.st.prev{background:var(--warn-soft);color:var(--warn)}
+.todo{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.todo:last-child{border:0}
+.todo input{margin-top:4px}
+.todo .t{flex:1}
+.todo .t b{display:block}
+.todo a{color:var(--accent)}
+.todo.fatto .t{color:var(--muted);text-decoration:line-through}
+textarea{resize:vertical;font:13px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}

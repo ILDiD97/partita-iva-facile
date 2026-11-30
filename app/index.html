@@ -10,11 +10,12 @@
 <body>
 <header>
   <h1>Partita IVA facile</h1>
-  <p class="sub">Confronta forfettario e ordinario, importa gli F24 del commercialista e fai una prova del pagamento prima di farlo nell'app della banca.</p>
+  <p class="sub">Confronta forfettario e ordinario, importa gli F24 del commercialista, prova il pagamento prima di farlo nell'app della banca e segui i tuoi clienti.</p>
   <nav id="nav">
     <button data-t="calc" class="on">Calcolo tasse</button>
     <button data-t="f24">I miei F24</button>
     <button data-t="sim">Simulatore app banca</button>
+    <button data-t="clienti">Clienti <span class="cnt" id="cliBadge"></span></button>
     <button data-t="sella">Guida Sella</button>
     <button data-t="cal">Scadenze e codici</button>
   </nav>
@@ -173,6 +174,87 @@
   </div>
 </section>
 
+<!-- ================= CLIENTI ================= -->
+<section class="tab" id="t-clienti">
+  <div class="stats" id="cliStats"></div>
+
+  <div class="grid">
+  <div>
+    <div class="card">
+      <h2>Da fare</h2>
+      <div id="cliOggi"></div>
+    </div>
+
+    <div class="card">
+      <h2>Quanto chiedere</h2>
+      <div class="row2">
+        <div><label for="pvGiorni">Giorni di lavoro</label><input id="pvGiorni" type="number" min="0" step="0.5" value="10"></div>
+        <div><label for="pvTariffa">Tariffa al giorno, €</label><input id="pvTariffa" type="number" min="0" step="10" value="250"></div>
+      </div>
+      <label for="pvSpese">Spese per questo lavoro (asset, licenze, hardware), €</label>
+      <input id="pvSpese" type="number" min="0" step="10" value="0">
+      <div id="pvRis"></div>
+      <div class="flex" style="margin-top:10px">
+        <button class="btn small" id="pvCopia">Copia testo del preventivo</button>
+        <select id="pvCliente" style="width:auto;flex:1"></select>
+        <button class="btn ghost small" id="pvAssegna">Assegna al contatto</button>
+      </div>
+      <details>
+        <summary>Che tariffa mi serve?</summary>
+        <div class="row2">
+          <div><label for="obNetto">Netto che vuoi all'anno, €</label><input id="obNetto" type="number" min="0" step="1000" value="24000"></div>
+          <div><label for="obGiorni">Giorni fatturabili all'anno</label><input id="obGiorni" type="number" min="1" step="5" value="120"></div>
+        </div>
+        <div class="hint">Da freelance fatturi di solito 100-140 giorni su 220: il resto va in ricerca clienti, formazione, burocrazia e pause tra un lavoro e l'altro.</div>
+        <div id="obRis"></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>Messaggi pronti</h2>
+      <div class="row2">
+        <div><label for="msgTipo">Tipo di messaggio</label><select id="msgTipo"></select></div>
+        <div><label for="msgCli">Per</label><select id="msgCli"></select></div>
+      </div>
+      <textarea id="msgTesto" rows="11" style="margin-top:10px"></textarea>
+      <div class="flex" style="margin-top:8px">
+        <button class="btn small" id="msgCopia">Copia</button>
+        <span class="hint">Modificalo pure: un messaggio personalizzato riceve molte più risposte.</span>
+      </div>
+      <details>
+        <summary>I tuoi dati nei messaggi</summary>
+        <div class="row2">
+          <div><label for="ioNome">Nome</label><input id="ioNome" placeholder="Nome Cognome"></div>
+          <div><label for="ioSito">Portfolio / sito</label><input id="ioSito" placeholder="https://…"></div>
+        </div>
+        <label for="ioCosa">Cosa fai, in una frase</label>
+        <input id="ioCosa" value="sviluppo videogiochi e applicazioni interattive con Unity e Godot">
+      </details>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="flex" style="justify-content:space-between">
+        <h2 style="margin:0">Contatti</h2>
+        <div class="flex">
+          <select id="cliFiltro" style="width:auto"></select>
+          <button class="btn" id="cliNuovo">+ Contatto</button>
+        </div>
+      </div>
+      <div id="cliEditor" style="display:none;margin-top:12px"></div>
+      <div id="cliLista" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Piano per farti trovare</h2>
+      <p class="muted" style="margin-top:0">Le cose che portano più clienti a un game developer freelance, in ordine. Spunta quelle fatte.</p>
+      <div id="piano"></div>
+    </div>
+  </div>
+  </div>
+</section>
+
 <!-- ================= SELLA ================= -->
 <section class="tab" id="t-sella">
   <div class="card">
@@ -242,6 +324,7 @@
 <script src="common.js"></script>
 <script src="calc.js"></script>
 <script src="f24.js"></script>
+<script src="clienti.js"></script>
 <script src="sim.js"></script>
 </body>
 </html>
