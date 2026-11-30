@@ -59,6 +59,12 @@ ipcMain.handle('appunti:copia', (_e, testo) => { clipboard.writeText(String(test
 
 ipcMain.handle('app:versione', () => app.getVersion());
 
+// Annunci di lavoro da fonti pubbliche (vedi src/opportunita.js)
+ipcMain.handle('opp:cerca', async () => {
+  try { return await require('./src/opportunita.js').cercaOpportunita(); }
+  catch (err) { return { errore: err.message }; }
+});
+
 /* ---------- aggiornamento automatico (solo nell'app installata) ----------
    A ogni push su GitHub viene pubblicata una nuova versione: l'app la scarica
    in background e propone di riavviarsi per installarla. */

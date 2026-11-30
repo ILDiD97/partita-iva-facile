@@ -9,4 +9,6 @@ contextBridge.exposeInMainWorld('api', {
   leggiPdf: (percorso) => ipcRenderer.invoke('pdf:leggi', percorso),
   copia: (testo) => ipcRenderer.invoke('appunti:copia', testo),
   versione: () => ipcRenderer.invoke('app:versione'),
+  /** Scarica gli annunci di lavoro dalle fonti pubbliche. */
+  cercaOpportunita: () => ipcRenderer.invoke('opp:cerca'),
 });

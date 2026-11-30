@@ -8,7 +8,9 @@ App desktop (Electron) per una partita IVA:
 - **Clienti**: contatti con stato e promemoria su chi richiamare, calcolo di quanto chiedere
   (quanto ti resta dopo tasse e contributi, tariffa necessaria per il netto che vuoi),
   testo del preventivo, messaggi pronti da personalizzare e un piano per farti trovare.
-  I lavori confermati si portano nel Calcolo tasse.
+  I lavori confermati si portano nel Calcolo tasse. Ogni 6 ore controlla da sola alcune bacheche pubbliche
+  (Mastodon gamedev.place, Hacker News, Remotive, Remote OK, We Work Remotely) e mostra gli annunci
+  con le tue parole chiave, pronti da aggiungere ai contatti con la risposta già scritta.
 - **Guida Sella** e **Scadenze e codici**.
 
 ## Installazione e aggiornamenti

@@ -7,7 +7,8 @@ const STATI = {
   nuovo: 'Da contattare', contattato: 'Contattato', trattativa: 'In trattativa',
   preventivo: 'Preventivo inviato', vinto: 'Lavoro confermato', perso: 'Perso / non ora',
 };
-const CANALI = ['LinkedIn', 'Upwork', 'Fiverr', 'Malt', 'itch.io', 'Discord', 'Game jam', 'Passaparola', 'Email diretta', 'Il mio sito', 'Evento / fiera', 'Altro'];
+const CANALI = ['LinkedIn', 'Upwork', 'Fiverr', 'Malt', 'itch.io', 'Discord', 'Game jam', 'Passaparola', 'Email diretta', 'Il mio sito', 'Evento / fiera', 'Mastodon', 'Hacker News', 'Remotive', 'Remote OK', 'We Work Remotely', 'Altro'];
+const CANALI_EN = ['Upwork', 'Fiverr', 'Mastodon', 'Hacker News', 'Remotive', 'Remote OK', 'We Work Remotely'];
 const attivo = c => c.stato !== 'vinto' && c.stato !== 'perso';
 const oggiIso = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const traGiorni = n => { const d = new Date(); d.setDate(d.getDate() + n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
@@ -15,7 +16,7 @@ const quando = g => g < 0 ? `in ritardo di ${-g} ${g === -1 ? 'giorno' : 'giorni
 const nomeCli = c => c.nome + (c.azienda ? ` (${c.azienda})` : '');
 
 function aggiornaBadge() {
-  const n = clienti.filter(c => attivo(c) && c.prossima && giorni(c.prossima) <= 0).length;
+  const n = clienti.filter(c => attivo(c) && c.prossima && giorni(c.prossima) <= 0).length + (typeof oppNuovi === 'function' ? oppNuovi() : 0);
   $('#cliBadge').textContent = n || '';
 }
 
@@ -306,7 +307,7 @@ In ogni caso resto disponibile per le prossime versioni del progetto.
 
 Grazie ancora,
 ${io.nome || ''}`],
-  upwork: ['Proposta su Upwork / Fiverr (in inglese)', (c, io) =>
+  upwork: ['Risposta a un annuncio (in inglese)', (c, io) =>
 `Hi ${c.nome},
 
 I'm a freelance game developer working with Unity (C#) and Godot (GDScript). I read your brief carefully: [repeat in one sentence what they need, in your own words].
@@ -331,7 +332,7 @@ function scriviMsg() {
 }
 function preparaMsg(id) {
   const c = clienti.find(x => x.id === id); if (!c) return;
-  $('#msgCli').value = id; $('#msgTipo').value = c.canale === 'Upwork' || c.canale === 'Fiverr' ? 'upwork' : suggerito(c);
+  $('#msgCli').value = id; $('#msgTipo').value = CANALI_EN.includes(c.canale) && attivo(c) && c.stato !== 'trattativa' && c.stato !== 'preventivo' ? 'upwork' : suggerito(c);
   scriviMsg(); $('#msgTesto').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 $('#msgTipo').onchange = scriviMsg; $('#msgCli').onchange = scriviMsg;
