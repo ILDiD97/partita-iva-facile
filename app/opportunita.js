@@ -1,6 +1,6 @@
 /* Annunci trovati per te: l'app controlla da sola le bacheche pubbliche e filtra per parole chiave */
 const OGNI_ORE = 6; // Remotive chiede al massimo 4 letture al giorno
-const PAROLE_STD = 'unity, godot, unreal, game developer, gameplay programmer, gamedev, game programmer, vr developer, c# developer';
+const PAROLE_STD = 'unity, unreal, game developer, gameplay programmer, gamedev, game programmer, vr developer, c# developer';
 const ESCLUDI_STD = 'unity catalog, databricks, joins the, seeking work, for hire, teacher, sound designer, 3d artist, 2d artist, tester, internship';
 let opp = store.get('opp', { annunci: [], stato: {}, quando: null, visti: {} });
 opp.visti ||= {};
@@ -101,13 +101,13 @@ $('#oppCerca').onclick = () => cercaOpp(true);
 
 const RICERCHE = [
   ['LinkedIn: lavori Unity da remoto', 'https://www.linkedin.com/jobs/search/?keywords=unity%20developer&f_WT=2&sortBy=DD'],
-  ['LinkedIn: contratti in Italia', 'https://www.linkedin.com/jobs/search/?keywords=unity%20OR%20godot&location=Italia&f_JT=C&sortBy=DD'],
-  ['Upwork: Unity e Godot', 'https://www.upwork.com/nx/search/jobs/?q=unity%20OR%20godot&sort=recency'],
+  ['LinkedIn: contratti in Italia', 'https://www.linkedin.com/jobs/search/?keywords=unity%20OR%20unreal&location=Italia&f_JT=C&sortBy=DD'],
+  ['Upwork: Unity e Unreal', 'https://www.upwork.com/nx/search/jobs/?q=unity%20OR%20unreal&sort=recency'],
   ['r/gameDevClassifieds', 'https://www.reddit.com/r/gameDevClassifieds/new/'],
   ['r/INAT', 'https://www.reddit.com/r/INAT/new/'],
   ['Work With Indies', 'https://www.workwithindies.com/'],
   ['Hitmarker', 'https://hitmarker.net/jobs'],
-  ['Forum Godot', 'https://forum.godotengine.org/latest'],
+  ['Unreal Engine: Jobs', 'https://forums.unrealengine.com/search?q=job%20offering'],
 ];
 $('#oppLink').innerHTML = RICERCHE.map(([t, u]) => `<a class="btn ghost small" href="${u}" target="_blank" rel="noopener">${t}</a>`).join('');
 

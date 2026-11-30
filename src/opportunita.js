@@ -29,7 +29,7 @@ const breve = (s, n = 600) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '
 const recente = d => Date.now() - new Date(d).getTime() < GIORNI_MAX * 864e5;
 
 async function mastodon() {
-  const tag = ['gamedevjobs', 'gamejobs', 'hiring', 'unityjobs', 'godotjobs'];
+  const tag = ['gamedevjobs', 'gamejobs', 'hiring', 'unityjobs', 'unrealjobs'];
   const liste = await Promise.all(tag.map(t => prendi(`https://mastodon.gamedev.place/api/v1/timelines/tag/${t}?limit=40`).catch(() => [])));
   return liste.flat().map(s => {
     const corpo = testo(s.content);
@@ -51,7 +51,7 @@ async function hackerNews() {
   }
   const out = [];
   for (const [tipo, s] of Object.entries(ultime)) {
-    for (const q of ['unity', 'godot', 'game developer', 'unreal']) {
+    for (const q of ['unity', 'unreal', 'game developer']) {
       const r = await prendi(`https://hn.algolia.com/api/v1/search?tags=comment,story_${s.objectID}&query=${encodeURIComponent(q)}&hitsPerPage=30`).catch(() => ({ hits: [] }));
       for (const c of r.hits) {
         if (c.parent_id !== +s.objectID) continue; // solo gli annunci, non le risposte
@@ -69,7 +69,7 @@ async function hackerNews() {
 }
 
 async function remotive() {
-  const ricerche = ['unity', 'godot', 'game developer'];
+  const ricerche = ['unity', 'unreal engine', 'game developer'];
   const liste = await Promise.all(ricerche.map(q => prendi(`https://remotive.com/api/remote-jobs?search=${encodeURIComponent(q)}&limit=50`).then(r => r.jobs || []).catch(() => [])));
   return liste.flat().map(j => ({
     id: 'remotive:' + j.id, fonte: 'Remotive', fonteUrl: 'https://remotive.com',
@@ -121,7 +121,7 @@ module.exports = { cercaOpportunita };
 if (require.main === module) {
   cercaOpportunita().then(r => {
     console.log(r.stato);
-    const k = /unity|godot|game ?dev|unreal/i;
+    const k = /unity|unreal|game ?dev/i;
     r.annunci.filter(a => k.test(a.titolo + ' ' + a.testo)).slice(0, 15).forEach(a => console.log(`[${a.fonte}] ${a.data.slice(0, 10)} ${a.titolo}`));
   });
 }

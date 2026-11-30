@@ -235,31 +235,42 @@ $('#pvAssegna').onclick = () => {
 };
 
 /* ---------- messaggi pronti ---------- */
-const PROFILO_IDS = ['ioNome', 'ioSito', 'ioCosa'];
+// Messaggi completi, senza parti da riempire: usano i tuoi dati (inseriti una volta) e quelli del contatto.
+const PROFILO_IDS = ['ioNome', 'ioSito', 'ioEmail', 'ioCosa', 'ioCosaEn'];
 { const s = store.get('profilo', null); if (s) PROFILO_IDS.forEach(id => { if (s[id]) $('#' + id).value = s[id]; }); }
-const profilo = () => ({ nome: $('#ioNome').value.trim(), sito: $('#ioSito').value.trim(), cosa: $('#ioCosa').value.trim() || 'sviluppo videogiochi' });
+const profilo = () => ({
+  nome: $('#ioNome').value.trim(), sito: $('#ioSito').value.trim(), email: $('#ioEmail').value.trim(),
+  cosa: $('#ioCosa').value.trim() || 'sviluppo di videogiochi', cosaEn: $('#ioCosaEn').value.trim() || 'game development',
+});
 PROFILO_IDS.forEach(id => $('#' + id).addEventListener('input', () => { store.set('profilo', Object.fromEntries(PROFILO_IDS.map(k => [k, $('#' + k).value]))); scriviMsg(); }));
+
+// "Ciao Marco," ma non con un nome utente tipo mario@mastodon.social o con il nome della bacheca
+const nomeVero = c => c.nome && !/[@/]/.test(c.nome) && !CANALI.includes(c.nome) ? c.nome.split(' ')[0] : '';
+const ciao = c => nomeVero(c) ? `Ciao ${nomeVero(c)},` : 'Ciao,';
+const hi = c => nomeVero(c) ? `Hi ${nomeVero(c)},` : 'Hi there,';
+const firma = io => [io.nome, io.sito, io.email].filter(Boolean).join('\n');
+const annuncio = c => (c.note || '').split('\n')[0].trim().replace(/[.!:]+$/, '').slice(0, 90);
+const entro = n => new Date(traGiorni(n) + 'T00:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+const dove = io => io.sito ? `\nQui trovi i miei progetti e i servizi che offro: ${io.sito}\n` : '';
 
 const MESSAGGI = {
   primo: ['Primo contatto a uno studio o agenzia', (c, io) =>
-`Ciao ${c.nome},
+`${ciao(c)}
 
-sono ${io.nome || '[il tuo nome]'}, game developer freelance: mi occupo di ${io.cosa}.
+sono ${io.nome ? io.nome + ', game developer freelance' : 'un game developer freelance'}: mi occupo di ${io.cosa}.
 
-Ho visto ${c.azienda ? 'i lavori di ' + c.azienda : 'i vostri lavori'} e [una cosa precisa che ti è piaciuta]. Se vi capita di avere picchi di lavoro o progetti da prototipare in fretta, posso darvi una mano come supporto esterno: gameplay, strumenti per l'editor, ottimizzazione, porting.
-
-Qui trovi i miei progetti, alcuni giocabili: ${io.sito || '[link al portfolio]'}
-
+${c.azienda ? `Seguo i lavori di ${c.azienda} e mi piacerebbe collaborare con voi.` : 'Mi piacerebbe collaborare con voi.'} Se vi capita di avere picchi di lavoro o progetti da prototipare in fretta, posso darvi una mano come supporto esterno: gameplay, IA dei nemici, generazione procedurale, VR/AR, multiplayer, tool per l'editor e ottimizzazione.
+${dove(io)}
 Ti va una chiamata di 15 minuti nelle prossime settimane per capire se posso esservi utile?
 
-Grazie,
-${io.nome || ''}`],
+Grazie e buon lavoro,
+${firma(io)}`],
   risposta: ['Risposta a chi ti ha chiesto un lavoro', (c, io) =>
-`Ciao ${c.nome},
+`${ciao(c)}
 
 grazie per avermi scritto! Il progetto mi interessa. Per prepararti un preventivo preciso mi servono alcune informazioni:
 
-1. Su quali piattaforme deve girare (PC, mobile, web, VR)?
+1. Su quali piattaforme deve girare (PC, console, mobile, VR)?
 2. Hai già un documento di design, delle reference o degli asset grafici?
 3. Entro quando ti serve una prima versione giocabile, e la consegna finale?
 4. Hai un budget indicativo in mente?
@@ -267,72 +278,82 @@ grazie per avermi scritto! Il progetto mi interessa. Per prepararti un preventiv
 Se preferisci ne parliamo in una breve chiamata: dimmi tu quando ti è comodo.
 
 A presto,
-${io.nome || ''}${io.sito ? '\n' + io.sito : ''}`],
+${firma(io)}`],
   followup: ['Follow-up dopo qualche giorno di silenzio', (c, io) =>
-`Ciao ${c.nome},
+`${ciao(c)}
 
 ti riscrivo per sapere se hai avuto modo di leggere il mio messaggio. So che i periodi sono pieni, quindi nessuna fretta: se ora non è il momento, dimmelo pure e ti ricontatto più avanti.
-
-Nel frattempo ho aggiornato il portfolio con un nuovo progetto: ${io.sito || '[link]'}
-
+${dove(io)}
 Buona giornata,
-${io.nome || ''}`],
+${firma(io)}`],
   preventivo: ['Invio del preventivo', (c, io) =>
-`Ciao ${c.nome},
+`${ciao(c)}
 
-come d'accordo ti mando il preventivo per ${c.note ? '[nome del progetto]' : 'il progetto'}. Ho diviso il lavoro in tappe, con una prima versione giocabile da provare presto, così puoi vedere i progressi e correggere la rotta prima che costi caro.
+come d'accordo ti mando il preventivo per il progetto${c.valore ? ` (${eur(+c.valore)})` : ''}. Ho diviso il lavoro in tappe, con una prima versione giocabile da provare presto, così puoi vedere i progressi e correggere la rotta prima che costi caro.
 
 Il preventivo è valido 30 giorni. Se qualcosa non torna o vuoi ridurre il perimetro per stare in un budget diverso, ne parliamo volentieri.
 
 Grazie,
-${io.nome || ''}`],
+${firma(io)}`],
   sollecito: ['Chiedere risposta a un preventivo', (c, io) =>
-`Ciao ${c.nome},
+`${ciao(c)}
 
 ti scrivo per sapere se hai avuto modo di valutare il preventivo. Se ci sono dubbi su tempi, costi o su cosa è incluso, posso adattarlo o spiegarti meglio le singole voci.
 
-Per organizzare il calendario dei prossimi mesi mi servirebbe una risposta entro [data]: dopo quella data non posso garantire gli stessi tempi di consegna.
+Per organizzare il calendario dei prossimi mesi mi servirebbe una risposta entro ${entro(7)}: dopo quella data non posso garantire gli stessi tempi di consegna.
 
 Grazie,
-${io.nome || ''}`],
+${firma(io)}`],
   referenza: ['Chiedere una referenza a un cliente soddisfatto', (c, io) =>
-`Ciao ${c.nome},
+`${ciao(c)}
 
 è stato un piacere lavorare con ${c.azienda || 'te'}! Avrei due piccole richieste:
 
 1. Mi scriveresti due righe su com'è andata, da mettere nel mio portfolio e su LinkedIn?
-2. Se conosci qualcuno che potrebbe aver bisogno di uno sviluppatore Unity o Godot, mi faresti il suo nome?
+2. Se conosci qualcuno che potrebbe aver bisogno di uno sviluppatore di videogiochi, mi faresti il suo nome?
 
 In ogni caso resto disponibile per le prossime versioni del progetto.
 
 Grazie ancora,
-${io.nome || ''}`],
+${firma(io)}`],
   upwork: ['Risposta a un annuncio (in inglese)', (c, io) =>
-`Hi ${c.nome},
+`${hi(c)}
 
-I'm a freelance game developer working with Unity (C#) and Godot (GDScript). I read your brief carefully: [repeat in one sentence what they need, in your own words].
+I read your post${annuncio(c) ? ` "${annuncio(c)}"` : ''} and I'd be glad to help. I'm a freelance game developer: ${io.cosaEn}. I've worked on PC, console, mobile and VR/AR projects, covering gameplay, enemy AI, procedural generation, multiplayer and editor tools.
 
 How I would approach it:
-- [first step, e.g. a playable prototype of the core mechanic in X days]
-- [second step]
-- [delivery and handover of the source project]
-
-Similar work I've done: ${io.sito || '[portfolio link]'}
-
-A quick question to give you an accurate estimate: [one specific question about the project].
+1. A short call or chat to agree on scope, priorities and deadline.
+2. A first playable build within 1–2 weeks, so you can see progress early.
+3. Regular builds until delivery, then the full source project and documentation.
+${io.sito ? `\nPortfolio and services: ${io.sito}\n` : ''}
+Could you tell me your timeline and whether you already have art assets or a design document? Then I'll send you a precise estimate.
 
 Best regards,
-${io.nome || ''}`],
+${firma(io)}`],
+  followupEn: ['Follow-up (in inglese)', (c, io) =>
+`${hi(c)}
+
+I'm following up on my message${annuncio(c) ? ` about "${annuncio(c)}"` : ''}. If the role is still open I'd be happy to have a quick chat; if you've already found someone, no worries, and good luck with the project!
+${io.sito ? `\nPortfolio: ${io.sito}\n` : ''}
+Best regards,
+${firma(io)}`],
 };
 $('#msgTipo').innerHTML = Object.entries(MESSAGGI).map(([k, [t]]) => `<option value="${k}">${t}</option>`).join('');
-const suggerito = c => c.stato === 'nuovo' ? 'primo' : c.stato === 'preventivo' ? 'sollecito' : c.stato === 'vinto' ? 'referenza' : c.stato === 'trattativa' ? 'preventivo' : 'followup';
+const inglese = c => CANALI_EN.includes(c.canale);
+const suggerito = c => inglese(c)
+  ? (c.stato === 'nuovo' ? 'upwork' : c.stato === 'vinto' ? 'referenza' : 'followupEn')
+  : (c.stato === 'nuovo' ? 'primo' : c.stato === 'preventivo' ? 'sollecito' : c.stato === 'vinto' ? 'referenza' : c.stato === 'trattativa' ? 'preventivo' : 'followup');
 function scriviMsg() {
-  const c = clienti.find(x => x.id === $('#msgCli').value) || { nome: '[nome]', azienda: '' };
-  $('#msgTesto').value = MESSAGGI[$('#msgTipo').value][1]({ ...c, nome: c.nome || '[nome]' }, profilo());
+  const c = clienti.find(x => x.id === $('#msgCli').value) || { nome: '', azienda: '' };
+  const io = profilo();
+  $('#msgTesto').value = MESSAGGI[$('#msgTipo').value][1](c, io);
+  const manca = !io.nome || !io.sito;
+  $('#msgProfilo').style.display = manca ? 'block' : 'none';
+  if (manca) $('#msgDati').open = true;
 }
 function preparaMsg(id) {
   const c = clienti.find(x => x.id === id); if (!c) return;
-  $('#msgCli').value = id; $('#msgTipo').value = CANALI_EN.includes(c.canale) && attivo(c) && c.stato !== 'trattativa' && c.stato !== 'preventivo' ? 'upwork' : suggerito(c);
+  $('#msgCli').value = id; $('#msgTipo').value = suggerito(c);
   scriviMsg(); $('#msgTesto').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 $('#msgTipo').onchange = scriviMsg; $('#msgCli').onchange = scriviMsg;
@@ -340,14 +361,14 @@ $('#msgCopia').onclick = () => copia($('#msgTesto').value);
 
 /* ---------- piano per farti trovare ---------- */
 const PIANO = [
-  ['servizi', 'Aggiungi al sito una pagina "Servizi"', 'Cosa fai (prototipi, gameplay, porting Unity → Godot, giochi per eventi e aziende), per chi, come lavori e un pulsante "Chiedi un preventivo" ben visibile in home. Un sito che è solo un CV parla a chi assume, non a chi commissiona un lavoro.'],
-  ['itch', 'Metti i tuoi giochi giocabili su itch.io', 'Unity e Godot esportano per il web: un cliente che prova un gioco nel browser si convince più di qualunque CV. Collega le pagine itch dal sito.', 'https://itch.io/game/new'],
-  ['linkedin', 'Aggiorna il titolo di LinkedIn', 'Per esempio "Freelance Game Developer · Unity & Godot", e attiva la sezione "Servizi" del profilo, così compari nelle ricerche di chi cerca un fornitore.', 'https://www.linkedin.com/in/'],
-  ['malt', 'Crea il profilo su Malt', 'La piattaforma di freelance più usata dalle aziende italiane ed europee. Inserisci tariffa, progetti e parole chiave (Unity, Godot, C#, VR).', 'https://www.malt.it'],
-  ['upwork', 'Profilo su Upwork o Fiverr con 2-3 offerte fisse', 'Pacchetti chiari a prezzo fisso: "prototipo giocabile della tua idea", "porting da Unity a Godot", "bug fixing e ottimizzazione". I primi lavori servono soprattutto per le recensioni.', 'https://www.upwork.com'],
+  ['servizi', 'Aggiungi al sito una pagina "Servizi"', 'Cosa fai (prototipi, gameplay, VR/AR, tool per l\'editor, giochi per eventi e aziende), per chi, come lavori e un pulsante "Chiedi un preventivo" ben visibile in home. Un sito che è solo un CV parla a chi assume, non a chi commissiona un lavoro.'],
+  ['itch', 'Metti i tuoi giochi giocabili su itch.io', 'Unity esporta per il web (WebGL): un cliente che prova un gioco nel browser si convince più di qualunque CV. Collega le pagine itch dal sito.', 'https://itch.io/game/new'],
+  ['linkedin', 'Aggiorna il titolo di LinkedIn', 'Per esempio "Freelance Game Developer · Unity & Unreal Engine", e attiva la sezione "Servizi" del profilo, così compari nelle ricerche di chi cerca un fornitore.', 'https://www.linkedin.com/in/'],
+  ['malt', 'Crea il profilo su Malt', 'La piattaforma di freelance più usata dalle aziende italiane ed europee. Inserisci tariffa, progetti e parole chiave (Unity, Unreal Engine, C#, C++, VR).', 'https://www.malt.it'],
+  ['upwork', 'Profilo su Upwork o Fiverr con 2-3 offerte fisse', 'Pacchetti chiari a prezzo fisso: "prototipo giocabile della tua idea", "tool per l\'editor su misura", "bug fixing e ottimizzazione". I primi lavori servono soprattutto per le recensioni.', 'https://www.upwork.com'],
   ['jam', 'Partecipa a una game jam al mese', 'Ogni jam ti lascia un gioco finito da mostrare e contatti con altri sviluppatori, che spesso passano lavori che non riescono a seguire.', 'https://itch.io/jams'],
   ['studi', 'Scrivi a 5 studi o agenzie a settimana', 'Parti dai soci IIDEA e dalle agenzie di comunicazione o di eventi della tua zona, che spesso cercano chi faccia advergame, VR o installazioni. Usa il messaggio "Primo contatto" e personalizzalo.', 'https://iideassociation.com'],
-  ['community', 'Fatti vedere nelle community', 'Discord di Godot e Unity, gruppi indie italiani, r/gameDevClassifieds. Rispondi alle domande e mostra il tuo lavoro: chi aiuta viene ricordato quando serve qualcuno.', 'https://www.reddit.com/r/gameDevClassifieds/'],
+  ['community', 'Fatti vedere nelle community', 'Discord di Unity e Unreal, gruppi indie italiani, r/gameDevClassifieds. Rispondi alle domande e mostra il tuo lavoro: chi aiuta viene ricordato quando serve qualcuno.', 'https://www.reddit.com/r/gameDevClassifieds/'],
   ['devlog', 'Pubblica un devlog ogni 2 settimane', 'Un video breve o un post su LinkedIn e YouTube con quello che stai costruendo (un sistema di IA, uno shader, un tool). Se hai già un canale, usalo con costanza.'],
   ['referenze', 'Chiedi una referenza a ogni cliente', 'A fine lavoro usa il messaggio "Chiedere una referenza": due righe di un cliente valgono più di ogni descrizione di te stesso.'],
 ];
@@ -366,7 +387,7 @@ function renderClienti() {
   const opts = clienti.filter(c => c.stato !== 'perso').map(c => `<option value="${c.id}">${esc(nomeCli(c))}</option>`).join('');
   const selP = $('#pvCliente').value, selM = $('#msgCli').value;
   $('#pvCliente').innerHTML = `<option value="">— contatto —</option>` + opts; $('#pvCliente').value = selP;
-  $('#msgCli').innerHTML = `<option value="">(nessuno, lascia [nome])</option>` + opts; $('#msgCli').value = selM;
+  $('#msgCli').innerHTML = `<option value="">(nessuno in particolare)</option>` + opts; $('#msgCli').value = selM;
   if ($('#pvCliente').value !== selP) $('#pvCliente').value = '';
   if ($('#msgCli').value !== selM) $('#msgCli').value = '';
   renderStats(); renderOggi(); renderCliLista(); renderPreventivo(); renderPiano();

@@ -240,16 +240,21 @@
       <textarea id="msgTesto" rows="11" style="margin-top:10px"></textarea>
       <div class="flex" style="margin-top:8px">
         <button class="btn small" id="msgCopia">Copia</button>
-        <span class="hint">Modificalo pure: un messaggio personalizzato riceve molte più risposte.</span>
+        <span class="hint">Pronto da inviare. Se aggiungi una riga personale sul loro progetto, le risposte aumentano.</span>
       </div>
-      <details>
+      <div class="note warn" id="msgProfilo" style="display:none">Inserisci una volta nome e sito qui sotto: poi i messaggi sono completi, da copiare e inviare così come sono.</div>
+      <details id="msgDati">
         <summary>I tuoi dati nei messaggi</summary>
         <div class="row2">
-          <div><label for="ioNome">Nome</label><input id="ioNome" placeholder="Nome Cognome"></div>
+          <div><label for="ioNome">Nome e cognome</label><input id="ioNome" placeholder="Nome Cognome"></div>
           <div><label for="ioSito">Portfolio / sito</label><input id="ioSito" placeholder="https://…"></div>
         </div>
+        <label for="ioEmail">Email (va nella firma)</label>
+        <input id="ioEmail" type="email" placeholder="facoltativa">
         <label for="ioCosa">Cosa fai, in una frase</label>
-        <input id="ioCosa" value="sviluppo videogiochi e applicazioni interattive con Unity e Godot">
+        <input id="ioCosa" value="sviluppo di videogiochi ed esperienze interattive con Unity e Unreal Engine">
+        <label for="ioCosaEn">La stessa frase in inglese (per gli annunci esteri)</label>
+        <input id="ioCosaEn" value="games and interactive experiences with Unity (C#) and Unreal Engine (C++ / Blueprint)">
       </details>
     </div>
   </div>
