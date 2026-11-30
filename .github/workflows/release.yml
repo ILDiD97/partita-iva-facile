@@ -35,15 +35,20 @@ jobs:
         shell: bash
         run: npm version "0.2.${{ github.run_number }}" --no-git-tag-version
 
-      # electron-builder carica l'installer in una bozza di release...
-      - name: Crea l'installer e caricalo in bozza
-        run: npm run release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # electron-builder crea solo i file (installer, blockmap, latest.yml)...
+      - name: Crea l'installer
+        run: npm run dist
 
-      # ...che qui diventa pubblica (crea anche il tag): solo allora le app la vedono
+      # ...e qui vengono pubblicati tutti insieme in un'unica release
       - name: Pubblica la release
         shell: bash
-        run: gh release edit "v0.2.${{ github.run_number }}" --draft=false --latest --target "${{ github.sha }}"
+        run: |
+          V="0.2.${{ github.run_number }}"
+          gh release create "v$V" \
+            "dist/Partita-IVA-facile-Setup-$V.exe" \
+            "dist/Partita-IVA-facile-Setup-$V.exe.blockmap" \
+            dist/latest.yml \
+            --title "$V" --target "${{ github.sha }}" --latest \
+            --notes "Versione $V — ${{ github.event.head_commit.message || 'build manuale' }}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
