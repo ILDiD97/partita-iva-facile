@@ -1,0 +1,41 @@
+# A ogni push sul ramo main: prova il lettore F24, crea l'installer Windows
+# e lo pubblica come nuova release. L'app installata la scarica da sola.
+name: Nuova versione
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installa le dipendenze
+        run: npm ci
+
+      - name: Prova il lettore F24
+        run: npm test
+
+      - name: Numero di versione (0.2.<numero build>)
+        shell: bash
+        run: npm version "0.2.${{ github.run_number }}" --no-git-tag-version
+
+      - name: Crea e pubblica l'installer
+        run: npm run release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

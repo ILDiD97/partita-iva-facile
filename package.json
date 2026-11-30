@@ -1,0 +1,56 @@
+{
+  "name": "partita-iva-facile",
+  "productName": "Partita IVA facile",
+  "version": "0.2.0",
+  "description": "Confronta forfettario e ordinario, legge gli F24 in PDF e simula la compilazione nell'app della banca.",
+  "author": "ILDiD97",
+  "main": "main.js",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ILDiD97/partita-iva-facile.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/parser.test.mjs",
+    "dist": "electron-builder --win nsis --publish never",
+    "release": "electron-builder --win nsis --publish always"
+  },
+  "build": {
+    "appId": "it.ildid97.partitaivafacile",
+    "productName": "Partita IVA facile",
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**",
+      "src/**",
+      "package.json"
+    ],
+    "asarUnpack": [],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "Partita IVA facile",
+      "artifactName": "Partita-IVA-facile-Setup-${version}.${ext}"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "ILDiD97",
+      "repo": "partita-iva-facile",
+      "releaseType": "release"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "pdfjs-dist": "^4.10.38"
+  }
+}

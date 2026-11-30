@@ -1,0 +1,27 @@
+# Partita IVA facile
+
+App desktop (Electron) per una partita IVA:
+
+- **Calcolo tasse**: confronta forfettario e ordinario con i parametri 2026.
+- **I miei F24**: importa il PDF dell'F24 del commercialista (trascinalo o usa "Importa PDF") e compila i campi da solo.
+- **Simulatore app banca**: un telefono finto ripercorre il pagamento dell'F24 con i campi già pieni; clicchi un valore per copiarlo e lo riporti a mano nell'app vera. Non esegue pagamenti.
+- **Guida Sella** e **Scadenze e codici**.
+
+## Avvio
+
+```
+npm install
+npm start
+```
+
+## Prove
+
+```
+npm test                                  # lettore F24 su un modello inventato
+node tools/leggi-f24.mjs percorso/f24.pdf # mostra cosa legge da un PDF vero
+npx electron tools/selftest.js percorso/f24.pdf cartella-screenshot
+```
+
+Il lettore funziona sui PDF del **modello F24 ordinario** con testo selezionabile
+(quelli prodotti dai programmi dei commercialisti). Le scansioni vanno inserite a mano.
+I dati restano sul computer, nella cartella dati dell'app.

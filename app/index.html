@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src file:; object-src 'none'">
+<title>Partita IVA facile</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Partita IVA facile</h1>
+  <p class="sub">Confronta forfettario e ordinario, importa gli F24 del commercialista e fai una prova del pagamento prima di farlo nell'app della banca.</p>
+  <nav id="nav">
+    <button data-t="calc" class="on">Calcolo tasse</button>
+    <button data-t="f24">I miei F24</button>
+    <button data-t="sim">Simulatore app banca</button>
+    <button data-t="sella">Guida Sella</button>
+    <button data-t="cal">Scadenze e codici</button>
+  </nav>
+</header>
+
+<main>
+<!-- ================= CALCOLO ================= -->
+<section class="tab on" id="t-calc">
+<div class="grid">
+  <div>
+    <div class="card">
+      <h2>I tuoi numeri (anno 2026)</h2>
+      <label for="ricavi">Incassi annui (fatturato incassato), €</label>
+      <input id="ricavi" type="number" min="0" step="500" value="40000">
+      <label for="costi">Spese reali dell'attività, €</label>
+      <input id="costi" type="number" min="0" step="100" value="4000">
+      <div class="hint">Nel forfettario non si scaricano, ma le paghi comunque: servono per confrontare il netto.</div>
+
+      <label for="coeff">Tipo di attività (coefficiente di redditività)</label>
+      <select id="coeff">
+        <option value="78">Professionisti, consulenti, servizi tecnici/creativi — 78%</option>
+        <option value="67">Altre attività economiche — 67%</option>
+        <option value="86">Costruzioni e attività immobiliari — 86%</option>
+        <option value="62">Intermediari del commercio — 62%</option>
+        <option value="40">Commercio, alberghi, ristoranti — 40%</option>
+        <option value="54">Commercio ambulante non alimentare — 54%</option>
+      </select>
+      <div class="hint">Dipende dal codice ATECO: se hai dubbi, chiedi al commercialista.</div>
+
+      <label class="chk"><input type="checkbox" id="startup"> Primi 5 anni di attività nuova (imposta al 5%)</label>
+
+      <h3>Contributi</h3>
+      <label for="cassa">Dove versi i contributi</label>
+      <select id="cassa">
+        <option value="gs">INPS Gestione Separata (professionisti senza cassa)</option>
+        <option value="art">INPS Artigiani</option>
+        <option value="com">INPS Commercianti</option>
+        <option value="custom">Cassa professionale (inserisci %)</option>
+      </select>
+      <div id="customBox" style="display:none">
+        <div class="row2">
+          <div><label for="cPerc">Aliquota %</label><input id="cPerc" type="number" step="0.1" value="15"></div>
+          <div><label for="cMin">Minimo annuo €</label><input id="cMin" type="number" step="50" value="0"></div>
+        </div>
+      </div>
+      <label class="chk" id="riduzBox" style="display:none"><input type="checkbox" id="riduz"> Riduzione 35% contributi (solo forfettari artigiani/commercianti)</label>
+
+      <h3>Solo per l'ordinario</h3>
+      <div class="row2">
+        <div><label for="addReg">Add. regionale %</label><input id="addReg" type="number" step="0.01" value="1.73"></div>
+        <div><label for="addCom">Add. comunale %</label><input id="addCom" type="number" step="0.01" value="0.8"></div>
+      </div>
+      <label for="extraOrd">Costo in più del commercialista in ordinario, €/anno</label>
+      <input id="extraOrd" type="number" min="0" step="50" value="0">
+      <label for="oneri">Altri oneri deducibili (es. previdenza complementare), €</label>
+      <input id="oneri" type="number" min="0" step="100" value="0">
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Risultato</h2>
+      <div id="avvisi"></div>
+      <div class="vs" id="vs"></div>
+      <div id="verdetto"></div>
+    </div>
+    <div class="card">
+      <h2>Dettaglio del calcolo</h2>
+      <div class="wrap"><table id="dett"></table></div>
+    </div>
+    <div class="card">
+      <h2>Quanto mettere da parte</h2>
+      <div id="accant"></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ================= F24 ================= -->
+<section class="tab" id="t-f24">
+  <div class="card">
+    <div class="flex" style="justify-content:space-between">
+      <h2 style="margin:0">I miei F24</h2>
+      <div class="flex">
+        <button class="btn" id="importPdf">Importa PDF</button>
+        <button class="btn ghost" id="addF24">+ A mano</button>
+        <button class="btn ghost small" id="exportBtn">Esporta backup</button>
+        <label class="btn ghost small" style="margin:0">Importa backup<input type="file" id="importFile" accept=".json" hidden></label>
+      </div>
+    </div>
+    <div class="drop" id="drop" style="margin-top:12px">Trascina qui il PDF dell'F24 che ti ha mandato il commercialista: compilo i campi da solo.</div>
+    <p class="hint">I dati restano solo su questo computer.</p>
+  </div>
+
+  <div class="card" id="editor" style="display:none">
+    <h2 id="edTitle">Nuovo F24</h2>
+    <div id="edAvvisi"></div>
+    <div class="edgrid">
+      <div>
+        <div class="row2">
+          <div><label for="edNome">Descrizione</label><input id="edNome" placeholder="es. Saldo 2025 e 1° acconto 2026"></div>
+          <div><label for="edScad">Scadenza</label><input id="edScad" type="date"></div>
+        </div>
+        <div class="row2">
+          <div><label for="edCf">Codice fiscale</label><input id="edCf"></div>
+          <div><label for="edIntest">Cognome e nome</label><input id="edIntest"></div>
+        </div>
+      </div>
+      <div id="edPdfBox" style="display:none">
+        <label>PDF originale (confrontalo con i campi letti)</label>
+        <iframe class="pdfview" id="edPdf" title="Anteprima F24" style="height:300px"></iframe>
+      </div>
+    </div>
+    <h3>Righe del modello</h3>
+    <div class="rowsedit"><table>
+      <thead><tr><th>Sezione</th><th>Codice tributo / causale</th><th>Ente / sede / regione</th><th>Matricola</th><th>Rateaz. / periodo da</th><th>Periodo a</th><th>Anno</th><th class="n">Debito €</th><th class="n">Credito €</th><th></th></tr></thead>
+      <tbody id="edRows"></tbody>
+    </table></div>
+    <div class="flex" style="margin-top:10px">
+      <button class="btn ghost small" id="addRow">+ Riga</button>
+      <span class="muted" id="edTot"></span>
+    </div>
+    <div class="flex" style="margin-top:14px">
+      <button class="btn" id="saveF24">Salva</button>
+      <button class="btn ghost" id="cancelF24">Annulla</button>
+    </div>
+  </div>
+
+  <div id="lista"></div>
+</section>
+
+<!-- ================= SIMULATORE ================= -->
+<section class="tab" id="t-sim">
+  <div class="simwrap">
+    <div>
+      <div class="card">
+        <h2>Prova del pagamento</h2>
+        <p class="muted" style="margin-top:0">Qui provi il pagamento su un telefono finto, con i campi già compilati dal PDF. Poi fai gli stessi passi nell'app vera della banca, copiando i valori. Non parte nessun pagamento.</p>
+        <label for="simSel">F24 da simulare</label>
+        <select id="simSel"></select>
+        <div id="simInfo"></div>
+        <div class="prog"><span id="simProg" style="width:0"></span></div>
+        <div class="muted" id="simProgTxt" style="font-size:13px"></div>
+        <p class="hint">Clicca un campo nel telefono per copiarlo, incollalo nell'app vera, poi spunta il pallino: così sai a che punto sei.</p>
+      </div>
+      <div class="card" id="simPdfCard" style="display:none">
+        <h2>PDF del commercialista</h2>
+        <iframe class="pdfview" id="simPdf" title="Anteprima F24"></iframe>
+      </div>
+    </div>
+    <div>
+      <div class="phone"><div class="notch"></div><div class="screen" id="screen" style="--bk:#3b3fb6"></div></div>
+      <div class="dots" id="dots"></div>
+      <p class="hint" style="text-align:center;max-width:380px;margin:10px auto 0">Simulazione generica: non è l'app di Banca Sella. I campi sono quelli del modello F24; nell'app vera nomi e ordine delle schermate possono essere un po' diversi.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SELLA ================= -->
+<section class="tab" id="t-sella">
+  <div class="card">
+    <h2>Prima di tutto: devi pagarlo tu?</h2>
+    <div class="note info">Molti commercialisti inviano l'F24 direttamente all'Agenzia delle Entrate con <b>addebito sul tuo conto</b> (serve che tu gli abbia dato l'IBAN e la delega). In quel caso <b>non devi fare nulla</b>, solo avere i soldi sul conto il giorno della scadenza. Se ti ha mandato il PDF "da pagare", segui i passi qui sotto.</div>
+    <div class="note warn"><b>Se l'F24 ha importi nella colonna "a credito" (compensazioni) o il totale è zero</b>, di solito non si può pagare dall'home banking: va inviato dai servizi dell'Agenzia delle Entrate (F24 web) o dal commercialista. In quel caso chiedi a lui di inviarlo.</div>
+  </div>
+
+  <div class="card">
+    <h2>Pagare un F24 dall'app di Banca Sella</h2>
+    <p class="muted">Sono i passaggi tipici dell'app e del sito Sella. Le voci dei menu possono cambiare un po' nel tempo: cerca sempre "F24" tra i pagamenti. Prima puoi provarli nella scheda <b>Simulatore app banca</b>.</p>
+    <ol class="steps">
+      <li><b>Entra nel tuo conto</b>Accedi dall'app Sella o da sella.it con le tue credenziali.</li>
+      <li><b>Vai su Pagamenti → F24</b>Scegli <b>F24 Ordinario</b> se il PDF è il modello classico con le sezioni Erario / INPS / Regioni / IMU; <b>F24 Semplificato</b> solo se il PDF è quello semplificato (una sola tabella con la colonna "Sezione").</li>
+      <li><b>Controlla i dati del contribuente</b>Il codice fiscale deve essere quello scritto in alto nel PDF. Se il conto è intestato a te, di solito è già compilato.</li>
+      <li><b>Ricopia le righe, sezione per sezione</b>Codice tributo o causale, anno, rateazione e importi, esattamente come nel PDF. Nel simulatore ogni valore si copia con un clic.</li>
+      <li><b>Confronta il totale</b>Il saldo finale che ti mostra la banca deve essere identico al saldo del PDF. Se non torna, hai saltato o sbagliato una riga.</li>
+      <li><b>Scegli la data di addebito</b>Puoi pagare subito o programmare il pagamento entro la scadenza. Se la scadenza cade di sabato o festivo, slitta al primo giorno lavorativo successivo.</li>
+      <li><b>Conferma</b>Autorizza l'operazione con il sistema di sicurezza di Sella (notifica sull'app o codice).</li>
+      <li><b>Scarica la quietanza</b>Dopo l'addebito, nell'archivio dei pagamenti F24 trovi la quietanza: scaricala, mandala al commercialista e segna l'F24 come pagato in questa app.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>Come leggere il PDF del commercialista</h2>
+    <div class="wrap"><table>
+      <tr><th>Sezione del PDF</th><th>Cosa contiene</th><th>Campi da ricopiare</th></tr>
+      <tr><td><b>Erario</b></td><td>Imposte statali: IRPEF, imposta sostitutiva forfettario, IVA, bollo</td><td>Codice tributo, rateazione/mese, anno, importo</td></tr>
+      <tr><td><b>INPS</b></td><td>Contributi previdenziali</td><td>Codice sede, causale, matricola/codice INPS, periodo da/a, importo</td></tr>
+      <tr><td><b>Regioni</b></td><td>Addizionale regionale IRPEF</td><td>Codice regione, codice tributo, rateazione, anno, importo</td></tr>
+      <tr><td><b>IMU e altri tributi locali</b></td><td>Addizionale comunale, IMU</td><td>Codice ente (comune), codice tributo, rateazione, anno, importo</td></tr>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h2>Se paghi in ritardo</h2>
+    <p>Puoi rimediare da solo con il <b>ravvedimento operoso</b>: paghi l'importo più una piccola sanzione e gli interessi, ridotti tanto più quanto prima rimedi. Il calcolo cambia caso per caso: chiedi al commercialista di prepararti l'F24 di ravvedimento invece di pagare il modello originale in ritardo.</p>
+  </div>
+</section>
+
+<!-- ================= SCADENZE ================= -->
+<section class="tab" id="t-cal">
+  <div class="card">
+    <h2>Scadenze fiscali tipiche di una partita IVA</h2>
+    <div class="wrap"><table>
+      <tr><th>Quando</th><th>Cosa si paga</th><th>Chi</th></tr>
+      <tr><td>16 di ogni mese</td><td>IVA mensile, ritenute</td><td>Ordinario (IVA mensile)</td></tr>
+      <tr><td>16 mag, 20 ago, 16 nov</td><td>IVA dei primi tre trimestri; IVA annuale a saldo entro il 16 marzo</td><td>Ordinario (IVA trimestrale)</td></tr>
+      <tr><td>16 feb, 16 mag, 20 ago, 16 nov</td><td>Contributi fissi INPS artigiani / commercianti (4 rate)</td><td>Artigiani e commercianti</td></tr>
+      <tr><td>30 giugno (o 30 luglio con +0,40%)</td><td>Saldo dell'anno prima + 1° acconto: imposte e contributi a percentuale</td><td>Tutti</td></tr>
+      <tr><td>30 novembre</td><td>2° acconto imposte e contributi a percentuale</td><td>Tutti (non il primo anno)</td></tr>
+      <tr><td>Fine maggio / settembre / novembre / febbraio</td><td>Imposta di bollo sulle fatture elettroniche (2 € per fattura senza IVA sopra 77,47 €); se gli importi sono piccoli si possono pagare insieme più tardi</td><td>Soprattutto forfettari</td></tr>
+    </table></div>
+    <p class="hint">Le date possono essere prorogate di anno in anno: fai fede alla data scritta sull'F24 del commercialista. Il primo anno di attività non si pagano acconti.</p>
+  </div>
+  <div class="card">
+    <h2>Cerca un codice tributo</h2>
+    <input id="cerca" placeholder="Scrivi un codice (es. 1792) o una parola (es. acconto)">
+    <div class="wrap" style="margin-top:10px"><table id="codici"></table></div>
+  </div>
+</section>
+</main>
+
+<div class="toast" id="toast"></div>
+<footer>Strumento di stima per orientarsi: non sostituisce il commercialista. Parametri 2026 (IRPEF 23/33/43%, Gestione Separata 26,07%, minimale INPS 18.808 €) da verificare con lui per il tuo caso.<span id="versione"></span></footer>
+
+<script src="common.js"></script>
+<script src="calc.js"></script>
+<script src="f24.js"></script>
+<script src="sim.js"></script>
+</body>
+</html>

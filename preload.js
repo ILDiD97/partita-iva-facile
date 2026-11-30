@@ -1,0 +1,12 @@
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
+
+contextBridge.exposeInMainWorld('api', {
+  /** Apre la finestra per scegliere un PDF e lo legge. */
+  scegliPdf: () => ipcRenderer.invoke('pdf:scegli'),
+  /** Legge un PDF trascinato nella finestra. */
+  leggiPdfTrascinato: (file) => ipcRenderer.invoke('pdf:leggi', webUtils.getPathForFile(file)),
+  /** Rilegge un PDF già importato (per l'anteprima). */
+  leggiPdf: (percorso) => ipcRenderer.invoke('pdf:leggi', percorso),
+  copia: (testo) => ipcRenderer.invoke('appunti:copia', testo),
+  versione: () => ipcRenderer.invoke('app:versione'),
+});
