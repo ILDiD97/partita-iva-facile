@@ -13,7 +13,7 @@ const attivo = c => c.stato !== 'vinto' && c.stato !== 'perso';
 const oggiIso = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const traGiorni = n => { const d = new Date(); d.setDate(d.getDate() + n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const quando = g => g < 0 ? `in ritardo di ${-g} ${g === -1 ? 'giorno' : 'giorni'}` : g === 0 ? 'oggi' : g === 1 ? 'domani' : `fra ${g} giorni`;
-const nomeCli = c => c.nome + (c.azienda ? ` (${c.azienda})` : '');
+const nomeCli = c => c.nome + (c.azienda && c.azienda !== c.nome ? ` (${c.azienda})` : '');
 
 function aggiornaBadge() {
   const n = clienti.filter(c => attivo(c) && c.prossima && giorni(c.prossima) <= 0).length + (typeof oppNuovi === 'function' ? oppNuovi() : 0);
@@ -247,7 +247,8 @@ PROFILO_IDS.forEach(id => $('#' + id).addEventListener('input', () => { store.se
 
 const inglese = c => CANALI_EN.includes(c.canale);
 // "Ciao Marco," ma non con un nome utente tipo mario@mastodon.social o con il nome della bacheca
-const nomeVero = c => c.nome && !/[@/]/.test(c.nome) && !CANALI.includes(c.nome) ? c.nome.split(' ')[0] : '';
+// ...e nemmeno con il nome dello studio o l'utente che ha pubblicato l'annuncio (finché non scrivi il nome di una persona)
+const nomeVero = c => c.nome && !/[@/]/.test(c.nome) && !CANALI.includes(c.nome) && c.nome !== c.azienda && c.nome !== c.autoreAnnuncio ? c.nome.split(' ')[0] : '';
 const firma = io => [io.nome, io.sito, io.email].filter(Boolean).join('\n');
 // titolo dell'annuncio, solo per i contatti presi da una bacheca (le note degli altri sono appunti tuoi)
 const annuncio = c => inglese(c) ? (c.note || '').split('\n')[0].trim().replace(/[.!:]+$/, '').slice(0, 90) : '';
@@ -428,7 +429,9 @@ function scegliVersione(tipo, c, io) {
 function scriviMsg() {
   const c = clienti.find(x => x.id === $('#msgCli').value) || { nome: '', azienda: '' };
   const io = profilo();
-  msgOra = scegliVersione($('#msgTipo').value, c, io);
+  // una riscrittura dell'IA resta finché non cambi messaggio, contatto o chiedi un'altra versione
+  if (msgOra?.ia && msgOra.cli === $('#msgCli').value && msgOra.tipo === $('#msgTipo').value) return;
+  msgOra = { ...scegliVersione($('#msgTipo').value, c, io), cli: $('#msgCli').value };
   $('#msgTesto').value = msgOra.it; $('#msgTestoEn').value = msgOra.en;
   const en = inglese(c);
   $('#msgLabIt').textContent = 'Italiano' + (c.id && !en ? ' · da usare per questo contatto' : '');
@@ -456,7 +459,78 @@ $('#msgTipo').onchange = () => { msgEvita = ''; scriviMsg(); };
 $('#msgCli').onchange = () => { msgEvita = ''; scriviMsg(); };
 $('#msgCopia').onclick = () => { copia($('#msgTesto').value); segnaInviato(); };
 $('#msgCopiaEn').onclick = () => { copia($('#msgTestoEn').value); segnaInviato(); };
-$('#msgAltra').onclick = () => { msgEvita = msgOra?.firma || ''; msgAltra++; scriviMsg(); };
+$('#msgAltra').onclick = () => { msgEvita = msgOra?.firma || ''; msgAltra++; if (msgOra) msgOra.ia = false; scriviMsg(); };
+
+/* ---------- copia e apri: il passo più vicino all'invio automatico ---------- */
+// LinkedIn, Upwork e le bacheche vietano l'invio automatico (rischi il blocco dell'account), quindi l'app
+// prepara tutto e apre la pagina giusta: a te resta incollare e premere Invia.
+const emailDi = c => { const m = (c.link || '').trim().replace(/^mailto:/i, ''); return /^[^\s@/]+@[^\s@/]+\.[a-z]{2,}$/i.test(m) && c.canale !== 'Mastodon' ? m : ''; };
+function oggetto(c, L) {
+  const a = annuncio(c), t = $('#msgTipo').value;
+  if (t === 'annuncio' && a) return (L ? 'Application: ' : 'Candidatura: ') + a;
+  if (t === 'preventivo' || t === 'sollecito') return L ? 'Quote for your project' : 'Preventivo per il tuo progetto';
+  if (t === 'referenza') return L ? 'A small request' : 'Una piccola richiesta';
+  if (t === 'followup') return L ? 'Following up' : 'Ti riscrivo';
+  return L ? 'Freelance game developer – Unity & Unreal' : 'Game developer freelance – Unity e Unreal';
+}
+$('#msgInvia').onclick = async () => {
+  const c = clienti.find(x => x.id === $('#msgCli').value);
+  const L = c && inglese(c) ? 1 : 0, testo = L ? $('#msgTestoEn').value : $('#msgTesto').value;
+  await copia(testo); segnaInviato();
+  const email = c && emailDi(c);
+  if (email) {
+    const base = `mailto:${email}?subject=${encodeURIComponent(oggetto(c, L))}`;
+    const conTesto = `${base}&body=${encodeURIComponent(testo)}`;
+    await window.api?.apriEmail(conTesto.length < 1900 ? conTesto : base); // i link troppo lunghi vengono tagliati da Windows
+    toast(conTesto.length < 1900 ? 'Email pronta: controlla e premi Invia' : "Email aperta: incolla il testo (è già negli appunti)");
+  } else if (c?.link && /^https:\/\//.test(c.link)) {
+    window.open(c.link, '_blank'); toast('Testo copiato: incollalo nella pagina che si è aperta');
+  } else toast('Testo copiato. Il contatto non ha email o link: incollalo dove vuoi inviarlo');
+  if (c && c.stato === 'nuovo') {
+    Object.assign(c, { stato: 'contattato', azione: 'Follow-up se non risponde', prossima: traGiorni(5) });
+    salvaClienti(); renderClienti(); toast('Segnato come contattato: ti ricordo il follow-up tra 5 giorni');
+  }
+};
+
+/* ---------- riscrittura con la tua IA locale (Ollama) ---------- */
+let modelliCaricati = false;
+async function caricaModelli() {
+  if (modelliCaricati) return true;
+  const sel = $('#llmModello'), r = await window.api.modelliIA();
+  if (r.errore) { toast(r.errore); return false; }
+  if (!r.modelli.length) { toast('In Ollama non c\'è nessun modello: scaricane uno, per esempio gemma3'); return false; }
+  const pref = store.get('llm', {}).modello;
+  const scelto = r.modelli.includes(pref) ? pref : r.modelli.find(m => /gemma|qwen|llama|mistral/i.test(m)) || r.modelli[0];
+  sel.innerHTML = r.modelli.map(m => `<option ${m === scelto ? 'selected' : ''}>${esc(m)}</option>`).join('');
+  modelliCaricati = true; return true;
+}
+if (!window.api?.riscriviIA) { $('#msgIA').hidden = true; $('#llmModello').hidden = true; }
+else {
+  { const p = store.get('llm', {}).modello; if (p) $('#llmModello').innerHTML = `<option>${esc(p)}</option>`; }
+  $('#llmModello').addEventListener('focus', caricaModelli);
+  $('#llmModello').onchange = () => store.set('llm', { modello: $('#llmModello').value });
+}
+$('#msgIA').onclick = async () => {
+  const b = $('#msgIA');
+  b.disabled = true; b.textContent = 'Avvio Ollama…';
+  try {
+    if (!(await caricaModelli())) return;
+    const modello = $('#llmModello').value; store.set('llm', { modello });
+    const c = clienti.find(x => x.id === $('#msgCli').value), io = profilo();
+    const contesto = c ? [c.nome && `Contatto: ${c.nome}`, c.azienda && `Studio/azienda: ${c.azienda}`, c.canale && `Trovato su: ${c.canale}`,
+      c.note && `Annuncio o note:\n${c.note.slice(0, 2000)}`].filter(Boolean).join('\n') : '';
+    b.textContent = `${modello} sta scrivendo…`;
+    const r = await window.api.riscriviIA({ modello, it: $('#msgTesto').value, en: $('#msgTestoEn').value, contesto });
+    if (r.errore) { toast('IA non riuscita: ' + r.errore); return; }
+    // la firma deve restare: se l'IA l'ha persa, la rimetto
+    const f = firma(io), fissa = t => (f && !t.includes(io.nome || io.sito) ? `${t}\n${f}` : t);
+    msgOra = { ...msgOra, it: fissa(r.it), en: fissa(r.en), ia: true };
+    $('#msgTesto').value = msgOra.it; $('#msgTestoEn').value = msgOra.en;
+    $('#msgInfo').textContent = `Riscritto da ${modello} sul tuo computer. Rileggilo prima di inviarlo: l'IA può sbagliare un dettaglio.` +
+      (/\[|\]|\{|\}/.test(msgOra.it + msgOra.en) ? ' Attenzione: contiene parentesi da completare.' : '');
+  } catch (e) { toast('IA non riuscita: ' + e.message); }
+  finally { b.disabled = false; b.textContent = 'Riscrivi con la mia IA'; }
+};
 
 /* ---------- piano per farti trovare ---------- */
 const PIANO = [

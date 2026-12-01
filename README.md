@@ -7,7 +7,9 @@ App desktop (Electron) per una partita IVA:
 - **Simulatore app banca**: un telefono finto ripercorre il pagamento dell'F24 con i campi già pieni; clicchi un valore per copiarlo e lo riporti a mano nell'app vera. Non esegue pagamenti.
 - **Clienti**: contatti con stato e promemoria su chi richiamare, calcolo di quanto chiedere
   (quanto ti resta dopo tasse e contributi, tariffa necessaria per il netto che vuoi),
-  testo del preventivo, messaggi pronti in italiano e in inglese, ogni volta con parole diverse, e un piano per farti trovare.
+  testo del preventivo, messaggi pronti in italiano e in inglese, ogni volta con parole diverse (e, se hai
+  [Ollama](https://ollama.com), riscritti dalla tua IA locale adattandoli all'annuncio), un pulsante "Copia e apri"
+  che apre l'email già compilata o la pagina del contatto, e un piano per farti trovare.
   I lavori confermati si portano nel Calcolo tasse. Ogni 6 ore controlla da sola alcune bacheche pubbliche
   (Himalayas, Mastodon, Hacker News, Remotive, Remote OK, We Work Remotely) e mostra gli annunci divisi in sezioni
   (Unity, Unreal, VR/AR, freelance, aperti all'Italia) e per sito,

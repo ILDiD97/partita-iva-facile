@@ -11,4 +11,9 @@ contextBridge.exposeInMainWorld('api', {
   versione: () => ipcRenderer.invoke('app:versione'),
   /** Scarica gli annunci di lavoro dalle fonti pubbliche. */
   cercaOpportunita: () => ipcRenderer.invoke('opp:cerca'),
+  /** IA locale (Ollama): elenco modelli e riscrittura di un messaggio. */
+  modelliIA: () => ipcRenderer.invoke('llm:modelli'),
+  riscriviIA: (dati) => ipcRenderer.invoke('llm:riscrivi', dati),
+  /** Apre il programma di posta con un link mailto:. */
+  apriEmail: (url) => ipcRenderer.invoke('email:apri', url),
 });

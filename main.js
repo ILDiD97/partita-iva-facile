@@ -65,6 +65,20 @@ ipcMain.handle('opp:cerca', async () => {
   catch (err) { return { errore: err.message }; }
 });
 
+// IA locale (Ollama) per riscrivere i messaggi
+ipcMain.handle('llm:modelli', async () => {
+  try { return await require('./src/ollama.js').modelli(); } catch (err) { return { errore: err.message }; }
+});
+ipcMain.handle('llm:riscrivi', async (_e, dati) => {
+  try { return await require('./src/ollama.js').riscrivi(dati); } catch (err) { return { errore: err.message }; }
+});
+
+// Apre il programma di posta con il messaggio già compilato (solo link mailto:)
+ipcMain.handle('email:apri', (_e, url) => {
+  if (!/^mailto:/i.test(String(url))) return false;
+  shell.openExternal(String(url)); return true;
+});
+
 /* ---------- aggiornamento automatico (solo nell'app installata) ----------
    A ogni push su GitHub viene pubblicata una nuova versione: l'app la scarica
    in background e propone di riavviarsi per installarla. */

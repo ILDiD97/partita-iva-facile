@@ -253,9 +253,12 @@
         </div>
       </div>
       <div class="flex" style="margin-top:8px">
+        <button class="btn small" id="msgInvia" title="Copia il messaggio nella lingua consigliata e apre l'email o la pagina del contatto">Copia e apri</button>
         <button class="btn ghost small" id="msgAltra">Altra versione</button>
-        <span class="hint" id="msgInfo"></span>
+        <button class="btn ghost small" id="msgIA" title="La tua IA locale (Ollama) riscrive il messaggio adattandolo all'annuncio">Riscrivi con la mia IA</button>
+        <select id="llmModello" style="width:auto" title="Modello Ollama"><option value="">Ollama…</option></select>
       </div>
+      <p class="hint" id="msgInfo"></p>
       <p class="hint">Pronto da inviare. Se aggiungi una riga personale sul loro progetto, le risposte aumentano.</p>
       <div class="note warn" id="msgProfilo" style="display:none">Inserisci una volta nome e sito qui sotto: poi i messaggi sono completi, da copiare e inviare così come sono.</div>
       <details id="msgDati">

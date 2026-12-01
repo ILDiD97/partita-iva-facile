@@ -104,7 +104,9 @@ function renderOpp() {
     el.querySelector('[data-no]').onclick = () => segna('scartato');
     el.querySelector('[data-agg]').onclick = () => {
       const c = {
-        id: nuovoId(), creato: new Date().toISOString(), nome: a.autore || a.fonte, azienda: '', canale: a.fonte,
+        id: nuovoId(), creato: new Date().toISOString(), nome: a.autore || a.fonte, canale: a.fonte,
+        // sulle bacheche di lavoro l'autore è l'azienda; su Mastodon e Hacker News è un nome utente
+        azienda: ['Himalayas', 'Remotive', 'Remote OK'].includes(a.fonte) ? a.autore || '' : '', autoreAnnuncio: a.autore || a.fonte,
         stato: 'nuovo', link: a.url, valore: '', azione: "Rispondere all'annuncio", prossima: oggiIso(),
         note: `${a.titolo}\n\n${a.testo}`.slice(0, 1500),
       };
