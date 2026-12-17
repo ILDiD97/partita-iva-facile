@@ -16,6 +16,7 @@
     <button data-t="f24">I miei F24</button>
     <button data-t="sim">Simulatore app banca</button>
     <button data-t="clienti">Clienti <span class="cnt" id="cliBadge"></span></button>
+    <button data-t="swipe">Swipe annunci</button>
     <button data-t="sella">Guida Sella</button>
     <button data-t="cal">Scadenze e codici</button>
   </nav>
@@ -300,6 +301,64 @@
   </div>
 </section>
 
+<!-- ================= SWIPE ================= -->
+<section class="tab" id="t-swipe">
+  <div class="card">
+    <div class="flex" style="justify-content:space-between">
+      <h2 style="margin:0">Swipe annunci</h2><span class="hint" id="swConta"></span>
+    </div>
+    <p class="hint">Trascina la carta a <b>destra</b> (o freccia →) per candidarti: il messaggio parte da solo con il tuo preset, adattato all'annuncio dalla IA locale. A <b>sinistra</b> (o freccia ←) la scarti. Dopo lo swipe hai 10 secondi per annullare.</p>
+    <div class="sw-area" id="swCarta"></div>
+    <div class="sw-bottoni">
+      <button class="btn danger" id="swNo" title="Scarta (freccia sinistra)">✕ Scarta</button>
+      <button class="btn ghost small" id="swIndietro" disabled title="Rimette l'ultimo annuncio scartato">↶ Indietro</button>
+      <button class="btn" id="swSi" title="Candidati (freccia destra)">Candidati ✓</button>
+    </div>
+    <div id="swUscite"></div>
+  </div>
+
+  <div class="card" id="swManualiBox" hidden>
+    <h3 style="margin-top:0">Da inviare a mano</h3>
+    <p class="hint" style="margin-top:0">Candidature che non sono potute partire da sole (nessun contatto, account non collegato, già contattato). Il messaggio è pronto: copialo e incollalo nel modulo dell'annuncio.</p>
+    <div id="swManuali"></div>
+  </div>
+
+  <div class="card" id="swAccount">
+    <details>
+      <summary><b>Account per l'invio automatico</b> <span class="hint" id="swStatoAcc"></span></summary>
+      <p class="hint">Le password restano sul tuo computer, cifrate da Windows. L'app le usa solo per inviare le candidature che approvi con lo swipe.</p>
+      <h3>Gmail</h3>
+      <p class="hint" style="margin-top:0">Serve una <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">password per le app</a> di Google (richiede la verifica in due passaggi): non è la password del tuo account.</p>
+      <div class="row2">
+        <div><label for="swGmail">Indirizzo Gmail</label><input id="swGmail" type="email" autocomplete="off"></div>
+        <div><label for="swGmailPw">Password per le app</label><input id="swGmailPw" type="password" autocomplete="off"></div>
+      </div>
+      <button class="btn small" id="swGmailSalva">Salva e prova</button>
+      <h3>Mastodon</h3>
+      <p class="hint" style="margin-top:0">Sul tuo server: Preferenze → Sviluppo → Nuova applicazione, con i permessi <code>read:accounts</code> e <code>write:statuses</code>. Copia qui il "token di accesso".</p>
+      <div class="row2">
+        <div><label for="swMastServer">Server (es. mastodon.gamedev.place)</label><input id="swMastServer" autocomplete="off"></div>
+        <div><label for="swMastToken">Token di accesso</label><input id="swMastToken" type="password" autocomplete="off"></div>
+      </div>
+      <button class="btn small" id="swMastSalva">Salva e prova</button>
+      <h3>CV da allegare alle email</h3>
+      <div class="flex"><span>Inglese: <b id="swCvEn"></b></span><button class="btn ghost small" id="swCvEnScegli">Scegli PDF</button>
+        <span style="margin-left:16px">Italiano: <b id="swCvIt"></b></span><button class="btn ghost small" id="swCvItScegli">Scegli PDF</button></div>
+      <p><button class="btn danger small" id="swScollega">Scollega Gmail e Mastodon</button></p>
+    </details>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary><b>Il tuo preset</b></summary>
+      <p class="hint">Quattro sezioni: email e messaggio breve (Mastodon, max 500 caratteri), in inglese e in italiano; la lingua la sceglie l'annuncio. La prima riga dell'email è l'oggetto.
+      Segnaposti: <code>{saluto}</code> <code>{ruolo}</code> <code>{presso}</code> (" at Studio") <code>{frase}</code> (scritta dalla IA per l'annuncio) <code>{allegato}</code> <code>{sito}</code> <code>{email}</code> <code>{firma}</code> <code>{cosa}</code>. Nome, sito ed email vengono dal tuo profilo nella scheda Clienti. Una riga corta con un segnaposto vuoto viene tolta.</p>
+      <textarea id="swPreset" rows="22" spellcheck="false" style="width:100%;font-family:ui-monospace,Consolas,monospace;font-size:13px"></textarea>
+      <button class="btn ghost small" id="swPresetStd">Rimetti il preset predefinito</button>
+    </details>
+  </div>
+</section>
+
 <!-- ================= SELLA ================= -->
 <section class="tab" id="t-sella">
   <div class="card">
@@ -371,6 +430,7 @@
 <script src="f24.js"></script>
 <script src="clienti.js"></script>
 <script src="opportunita.js"></script>
+<script src="swipe.js"></script>
 <script src="sim.js"></script>
 </body>
 </html>

@@ -95,6 +95,34 @@ async function valuta({ modello, annuncio, profilo }) {
   };
 }
 
+const ISTRUZIONI_PREPARA = `Prepari la risposta di un game developer freelance a un annuncio di lavoro. Ti do l'annuncio e la lettera che invierà.
+Rispondi con:
+- lingua: "it" se l'annuncio è scritto in italiano, altrimenti "en".
+- ruolo: il ruolo cercato, breve, nella lingua dell'annuncio (es. "Unreal Engine Developer"). Se non è chiaro: "game developer".
+- studio: il nome dello studio o dell'azienda che cerca, o stringa vuota se non c'è.
+- nome: il nome proprio della persona da salutare SOLO se l'annuncio è firmato da una persona con nome e cognome chiari, altrimenti stringa vuota.
+- frase: UNA frase (massimo 30 parole) nella lingua scelta, in prima persona, che collega 1-2 richieste concrete dell'annuncio a esperienze che sono GIÀ nella lettera. Non inventare progetti, clienti, anni o competenze che non ci sono. Niente saluti, niente frasi fatte.
+Rispondi solo con il JSON richiesto.`;
+
+async function prepara({ modello, annuncio, lettera }) {
+  if (!(await assicuraAcceso())) return { errore: 'Ollama non risponde.' };
+  const a = annuncio;
+  const j = await chiediJson({
+    model: modello,
+    format: {
+      type: 'object', required: ['lingua', 'ruolo', 'studio', 'nome', 'frase'],
+      properties: { lingua: { type: 'string', enum: ['it', 'en'] }, ruolo: { type: 'string' }, studio: { type: 'string' }, nome: { type: 'string' }, frase: { type: 'string' } },
+    },
+    options: { temperature: 0.6, num_ctx: 8192 },
+    messages: [
+      { role: 'system', content: ISTRUZIONI_PREPARA },
+      { role: 'user', content: `LETTERA:\n${String(lettera).slice(0, 3000)}\n\nANNUNCIO (${a.fonte}):\n${a.titolo}\n${String(a.testo).slice(0, 2500)}` },
+    ],
+  }, 120000);
+  const pulito = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+  return { lingua: j.lingua === 'it' ? 'it' : 'en', ruolo: pulito(j.ruolo, 80), studio: pulito(j.studio, 60), nome: pulito(j.nome, 30).split(' ')[0], frase: pulito(j.frase, 260) };
+}
+
 async function riscrivi({ modello, it, en, contesto }) {
   if (!(await assicuraAcceso())) return { errore: 'Ollama non risponde: avvialo e riprova.' };
   const corpo = {
@@ -118,4 +146,4 @@ async function riscrivi({ modello, it, en, contesto }) {
   return { it: String(j.it).trim(), en: String(j.en).trim() };
 }
 
-module.exports = { modelli, riscrivi, valuta };
+module.exports = { modelli, riscrivi, valuta, prepara };

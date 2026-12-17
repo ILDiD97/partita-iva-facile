@@ -25,6 +25,8 @@ function testo(html) {
     .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e) => ENT[e] ?? (e[0] === '#' ? String.fromCodePoint(e[1] === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : m))
     .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
 }
+// link presenti nella descrizione originale (servono a trovare il sito dello studio)
+const linkDi = html => [...new Set([...String(html ?? '').matchAll(/href=["'](https?:\/\/[^"']+)/gi)].map(m => m[1]))].slice(0, 15);
 const breve = (s, n = 600) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '…' : s);
 const recente = d => Date.now() - new Date(d).getTime() < GIORNI_MAX * 864e5;
 
@@ -41,7 +43,9 @@ async function mastodon() {
     return {
       id: 'mastodon:' + s.uri, fonte: 'Mastodon', fonteUrl: 'https://mastodon.gamedev.place',
       titolo: breve(corpo.split('\n')[0], 120), testo: breve(corpo), url: s.url || s.uri,
-      data: s.created_at, autore: s.account?.acct || '',
+      data: s.created_at, autore: s.account?.acct || '', links: linkDi(s.content),
+      // indirizzo completo per scrivergli da qualsiasi server (utente@server)
+      handle: s.account ? (s.account.acct.includes('@') ? s.account.acct : `${s.account.acct}@${new URL(s.account.url).host}`) : '',
     };
   });
 }
@@ -65,7 +69,7 @@ async function hackerNews() {
         out.push({
           id: 'hn:' + c.objectID, fonte: 'Hacker News', fonteUrl: 'https://news.ycombinator.com',
           titolo: breve(corpo.split('\n')[0], 120), testo: breve(corpo), url: `https://news.ycombinator.com/item?id=${c.objectID}`,
-          data: c.created_at, autore: c.author, tipo: tipo === 'freelance' ? 'Freelance' : '',
+          data: c.created_at, autore: c.author, tipo: tipo === 'freelance' ? 'Freelance' : '', links: linkDi(c.comment_text),
         });
       }
     }
@@ -79,7 +83,7 @@ async function remotive() {
   return liste.flat().map(j => ({
     id: 'remotive:' + j.id, fonte: 'Remotive', fonteUrl: 'https://remotive.com',
     titolo: `${j.title} — ${j.company_name}`, testo: breve(testo(j.description)), url: j.url,
-    data: j.publication_date, autore: j.company_name, tipo: j.job_type,
+    data: j.publication_date, autore: j.company_name, studio: j.company_name, tipo: j.job_type, links: linkDi(j.description),
   }));
 }
 
@@ -88,7 +92,7 @@ async function remoteOk() {
   return r.filter(j => j.id && j.position).map(j => ({
     id: 'remoteok:' + j.id, fonte: 'Remote OK', fonteUrl: 'https://remoteok.com',
     titolo: `${j.position} — ${j.company}`, testo: breve(testo(j.description)) + (j.tags?.length ? `\nTag: ${j.tags.join(', ')}` : ''),
-    url: j.url, data: j.date, autore: j.company, tipo: (j.tags || []).find(t => /contract|freelance|part.?time/i.test(t)) || '',
+    url: j.url, data: j.date, autore: j.company, studio: j.company, links: linkDi(j.description), tipo: (j.tags || []).find(t => /contract|freelance|part.?time/i.test(t)) || '',
   }));
 }
 
@@ -99,7 +103,7 @@ async function himalayas() {
   return liste.flat().map(j => ({
     id: 'himalayas:' + j.guid, fonte: 'Himalayas', fonteUrl: 'https://himalayas.app',
     titolo: `${j.title} — ${j.companyName}`, testo: breve(testo(j.description || j.excerpt)), url: j.applicationLink || j.guid,
-    data: new Date((+j.pubDate || 0) * 1000).toISOString(), autore: j.companyName, tipo: j.employmentType || '',
+    data: new Date((+j.pubDate || 0) * 1000).toISOString(), autore: j.companyName, studio: j.companyName, tipo: j.employmentType || '', links: linkDi(j.description),
     paesi: Array.isArray(j.locationRestrictions) ? j.locationRestrictions : null,
   }));
 }
@@ -113,7 +117,8 @@ async function weWorkRemotely() {
     return {
       id: 'wwr:' + link, fonte: 'We Work Remotely', fonteUrl: 'https://weworkremotely.com',
       titolo: testo(campo(it, 'title')), testo: breve(testo(campo(it, 'description'))), url: link,
-      data: new Date(testo(campo(it, 'pubDate'))).toISOString(), autore: '',
+      data: new Date(testo(campo(it, 'pubDate'))).toISOString(), autore: '', links: linkDi(testo(campo(it, 'description')).length ? campo(it, 'description').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"') : ''),
+      studio: (testo(campo(it, 'title')).match(/^([^:]+):/) || [])[1]?.trim() || '',
     };
   });
 }

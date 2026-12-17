@@ -51,6 +51,7 @@
   },
   "dependencies": {
     "electron-updater": "^6.8.11",
+    "nodemailer": "^7.0.13",
     "pdfjs-dist": "^4.10.38"
   }
 }

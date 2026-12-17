@@ -76,6 +76,24 @@ ipcMain.handle('llm:riscrivi', async (_e, dati) => {
   try { return await require('./src/ollama.js').riscrivi(dati); } catch (err) { return { errore: err.message }; }
 });
 
+ipcMain.handle('llm:prepara', async (_e, dati) => {
+  try { return await require('./src/ollama.js').prepara(dati); } catch (err) { return { errore: err.message }; }
+});
+
+// Swipe: trova a chi scrivere e invia (vedi src/contatti.js e src/invio.js)
+const prova = f => async (_e, ...a) => { try { return await f(...a); } catch (err) { return { errore: err.message }; } };
+ipcMain.handle('contatto:trova', prova(a => require('./src/contatti.js').trovaContatto(a)));
+ipcMain.handle('account:stato', prova(() => require('./src/invio.js').stato()));
+ipcMain.handle('account:salva', prova(d => require('./src/invio.js').salva(d)));
+ipcMain.handle('account:provaGmail', prova(() => require('./src/invio.js').provaGmail()));
+ipcMain.handle('account:provaMastodon', prova(() => require('./src/invio.js').provaMastodon()));
+ipcMain.handle('invio:email', prova(d => require('./src/invio.js').inviaEmail(d)));
+ipcMain.handle('invio:mastodon', prova(d => require('./src/invio.js').inviaMastodon(d)));
+ipcMain.handle('cv:scegli', async () => {
+  const r = await dialog.showOpenDialog({ title: 'Scegli il CV da allegare', filters: [{ name: 'PDF', extensions: ['pdf'] }], properties: ['openFile'] });
+  return r.canceled ? null : r.filePaths[0];
+});
+
 // Apre il programma di posta con il messaggio già compilato (solo link mailto:)
 ipcMain.handle('email:apri', (_e, url) => {
   if (!/^mailto:/i.test(String(url))) return false;

@@ -16,6 +16,16 @@ contextBridge.exposeInMainWorld('api', {
   riscriviIA: (dati) => ipcRenderer.invoke('llm:riscrivi', dati),
   /** IA locale: voto e tipo di lavoro di un annuncio. */
   valutaIA: (dati) => ipcRenderer.invoke('llm:valuta', dati),
+  preparaIA: (dati) => ipcRenderer.invoke('llm:prepara', dati),
+  /** Swipe: contatto dello studio, account collegati, invii automatici. */
+  trovaContatto: (annuncio) => ipcRenderer.invoke('contatto:trova', annuncio),
+  account: () => ipcRenderer.invoke('account:stato'),
+  salvaAccount: (dati) => ipcRenderer.invoke('account:salva', dati),
+  provaGmail: () => ipcRenderer.invoke('account:provaGmail'),
+  provaMastodon: () => ipcRenderer.invoke('account:provaMastodon'),
+  inviaEmail: (dati) => ipcRenderer.invoke('invio:email', dati),
+  inviaMastodon: (dati) => ipcRenderer.invoke('invio:mastodon', dati),
+  scegliCv: () => ipcRenderer.invoke('cv:scegli'),
   /** Apre il programma di posta con un link mailto:. */
   apriEmail: (url) => ipcRenderer.invoke('email:apri', url),
 });
