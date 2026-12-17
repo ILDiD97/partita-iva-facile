@@ -1,5 +1,6 @@
 // Collegamento alla tua IA locale (Ollama, http://127.0.0.1:11434): niente lascia il computer.
-// Riscrive i messaggi pronti in modo più naturale e adattato all'annuncio, senza inventare nulla.
+// Riscrive i messaggi pronti in modo più naturale e adattato all'annuncio, senza inventare nulla,
+// e dà un voto agli annunci trovati per dire quanto sono adatti a un freelance con Partita IVA.
 const { spawn } = require('node:child_process');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -49,6 +50,51 @@ Regole:
 - Le due versioni dicono le stesse cose.
 Rispondi solo con il JSON richiesto.`;
 
+// chiede una risposta JSON con lo schema dato; riprova senza "think" per i modelli che non lo conoscono
+async function chiediJson(corpo, ms) {
+  corpo = { stream: false, think: false, ...corpo };
+  let r;
+  try { r = await chiama('/api/chat', corpo, ms); }
+  catch (e) {
+    if (!/think/i.test(e.message)) throw e;
+    delete corpo.think; r = await chiama('/api/chat', corpo, ms);
+  }
+  return JSON.parse((r.message?.content || '').replace(/^```(json)?|```$/g, '').trim());
+}
+
+const TIPI = ['freelance', 'contratto', 'dipendente', 'non_lavoro', 'non_chiaro'];
+const ISTRUZIONI_VOTO = `Valuti annunci di lavoro per un game developer freelance con Partita IVA in Italia, che lavora da remoto.
+Profilo: %PROFILO%
+Per l'annuncio che ti do rispondi con:
+- tipo: "freelance" (progetto o lavoro a ore pagato a un freelance), "contratto" (collaborazione a tempo come contractor, fattura possibile), "dipendente" (assunzione, anche part-time, con busta paga), "non_lavoro" (non è un'offerta pagata: chi offre i propri servizi, progetti gratis o a percentuale, notizie, corsi), "non_chiaro".
+  Se TIPO DICHIARATO è "Full Time", "Part Time" o simile, il tipo è "dipendente", a meno che il testo dica esplicitamente che accettano freelance o contractor. Se è "Contractor" o "Freelance", usa "contratto" o "freelance".
+- voto da 0 a 100: quanto conviene rispondere. Alto se chiede Unity o Unreal Engine, è pagato, accetta freelance o contractor e si può fare dall'Italia. Basso se è un'assunzione da dipendente, se è riservato ad altri paesi o richiede presenza in sede fuori Italia, se chiede competenze lontane dal profilo (solo arte, audio, test, data science), se non è pagato.
+- paga: il compenso scritto nell'annuncio (es. "$40/h", "3000 EUR"), oppure stringa vuota se non c'è. Non inventarlo.
+- motivo: una frase breve in italiano sul perché del voto.
+Rispondi solo con il JSON richiesto.`;
+
+async function valuta({ modello, annuncio, profilo }) {
+  if (!(await assicuraAcceso())) return { errore: 'Ollama non risponde: avvialo e riprova.' };
+  const a = annuncio;
+  const j = await chiediJson({
+    model: modello,
+    format: {
+      type: 'object', required: ['tipo', 'voto', 'paga', 'motivo'],
+      properties: { tipo: { type: 'string', enum: TIPI }, voto: { type: 'integer' }, paga: { type: 'string' }, motivo: { type: 'string' } },
+    },
+    options: { temperature: 0.1, num_ctx: 4096 },
+    messages: [
+      { role: 'system', content: ISTRUZIONI_VOTO.replace('%PROFILO%', profilo || 'Unity e Unreal Engine, C# e C++') },
+      { role: 'user', content: `SITO: ${a.fonte}\nTIPO DICHIARATO: ${a.tipo || '-'}\nPAESI AMMESSI: ${a.paesi?.join(', ') || '-'}\nTITOLO: ${a.titolo}\n\n${String(a.testo).slice(0, 2500)}` },
+    ],
+  }, 120000);
+  return {
+    voto: Math.max(0, Math.min(100, Math.round(+j.voto) || 0)),
+    tipo: TIPI.includes(j.tipo) ? j.tipo : 'non_chiaro',
+    paga: String(j.paga || '').trim().slice(0, 60), motivo: String(j.motivo || '').trim().slice(0, 200),
+  };
+}
+
 async function riscrivi({ modello, it, en, contesto }) {
   if (!(await assicuraAcceso())) return { errore: 'Ollama non risponde: avvialo e riprova.' };
   const corpo = {
@@ -72,4 +118,4 @@ async function riscrivi({ modello, it, en, contesto }) {
   return { it: String(j.it).trim(), en: String(j.en).trim() };
 }
 
-module.exports = { modelli, riscrivi };
+module.exports = { modelli, riscrivi, valuta };

@@ -6,6 +6,13 @@ const pct = n => (n * 100).toLocaleString('it-IT', { maximumFractionDigits: 1 })
 const num = id => Math.max(0, parseFloat($(id).value) || 0);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dataIt = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('it-IT') : '';
+// modello di Ollama da usare: quello scelto, altrimenti un modello di testo adatto (non quelli per immagini o troppo piccoli)
+function modelloAdatto(lista, pref) {
+  if (lista.includes(pref)) return pref;
+  const testo = lista.filter(m => !/vl[:\b]|vl$|vision|llava|minicpm-v|[:-](0\.\d+|1|2)b\b/i.test(m));
+  const buoni = testo.length ? testo : lista;
+  return buoni.find(m => /gemma|qwen|llama|mistral/i.test(m)) || buoni[0];
+}
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },

@@ -500,7 +500,7 @@ async function caricaModelli() {
   if (r.errore) { toast(r.errore); return false; }
   if (!r.modelli.length) { toast('In Ollama non c\'è nessun modello: scaricane uno, per esempio gemma3'); return false; }
   const pref = store.get('llm', {}).modello;
-  const scelto = r.modelli.includes(pref) ? pref : r.modelli.find(m => /gemma|qwen|llama|mistral/i.test(m)) || r.modelli[0];
+  const scelto = modelloAdatto(r.modelli, pref);
   sel.innerHTML = r.modelli.map(m => `<option ${m === scelto ? 'selected' : ''}>${esc(m)}</option>`).join('');
   modelliCaricati = true; return true;
 }

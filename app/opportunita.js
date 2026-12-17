@@ -2,8 +2,12 @@
 const OGNI_ORE = 6; // Remotive chiede al massimo 4 letture al giorno
 const PAROLE_STD = 'unity, unreal, game developer, gameplay programmer, gamedev, game programmer, vr developer, c# developer';
 const ESCLUDI_STD = 'unity catalog, databricks, joins the, seeking work, for hire, teacher, sound designer, 3d artist, 2d artist, tester, internship, tutor, instructor, to teach, godot, animator, art director';
-let opp = store.get('opp', { annunci: [], stato: {}, quando: null, visti: {} });
-opp.visti ||= {};
+const SOGLIA = 60; // voto della IA da cui un annuncio merita una notifica
+let opp = store.get('opp', { annunci: [], stato: {}, quando: null, visti: {}, voti: {} });
+opp.visti ||= {}; opp.voti ||= {};
+// la IA locale ha detto che è un'assunzione da dipendente o un post non pagato: con la P.IVA non serve
+const nascostoIA = a => ['dipendente', 'non_lavoro'].includes(opp.voti[a.id]?.tipo) && opp.voti[a.id].voto < SOGLIA;
+let mostraNascosti = false;
 
 const listaParole = id => $(id).value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 const reParola = p => new RegExp(`(^|[^\\p{L}\\p{N}])(${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(?=$|[^\\p{L}\\p{N}])`, 'giu');
@@ -12,11 +16,14 @@ function corrispondenze(a) {
   if (listaParole('#oppEscludi').some(p => reParola(p).test(t))) return [];
   return listaParole('#oppParole').filter(p => reParola(p).test(t));
 }
-const filtrati = () => opp.annunci
+const candidati = () => opp.annunci
   .map(a => ({ ...a, parole: corrispondenze(a) }))
-  .filter(a => a.parole.length && opp.visti[a.id] !== 'scartato' && opp.visti[a.id] !== 'aggiunto')
-  .map(a => ({ ...a, punti: pertinenza(a) }))
-  .sort((a, b) => b.punti - a.punti || b.data.localeCompare(a.data));
+  .filter(a => a.parole.length && opp.visti[a.id] !== 'scartato' && opp.visti[a.id] !== 'aggiunto');
+// prima il voto della IA (chi non l'ha ancora vale 50), poi la pertinenza delle parole chiave, poi i più recenti
+const filtrati = () => candidati()
+  .filter(a => mostraNascosti || !nascostoIA(a))
+  .map(a => ({ ...a, punti: pertinenza(a), ia: opp.voti[a.id] }))
+  .sort((a, b) => (b.ia?.voto ?? 50) - (a.ia?.voto ?? 50) || b.punti - a.punti || b.data.localeCompare(a.data));
 // prima gli annunci per programmatori con le parole chiave nel titolo, poi quelli che le citano solo nel testo
 function pertinenza(a) {
   const tit = a.titolo.toLowerCase();
@@ -37,7 +44,7 @@ const SEZIONI = [
   ['unity', 'Unity', a => /\bunity(3d)?\b/i.test(testoA(a))],
   ['unreal', 'Unreal', a => /\b(unreal|ue[45])\b/i.test(testoA(a))],
   ['vr', 'VR / AR', a => /\b(VR|AR|XR)\b/.test(testoA(a)) || /virtual reality|augmented reality|mixed reality|meta quest|oculus|vision pro/i.test(testoA(a))],
-  ['freelance', 'Freelance e contratti', a => /contract|freelanc|part.?time|temporary/i.test(a.tipo || '') ||
+  ['freelance', 'Freelance e contratti', a => ['freelance', 'contratto'].includes(opp.voti[a.id]?.tipo) || /contract|freelanc|part.?time|temporary/i.test(a.tipo || '') ||
     /\b(freelanc\w*|contract(or)?|part[- ]time|paid project|commission(ed)?|short[- ]term|rev[- ]?share)\b/i.test(testoA(a))],
   ['italia', "Aperti all'Italia", a => apertoItalia(a) === true],
 ];
@@ -68,6 +75,10 @@ function etichette(a) {
   return t.join('');
 }
 
+const TIPO_IA = { freelance: 'freelance', contratto: 'contratto', dipendente: 'assunzione', non_lavoro: 'non pagato', non_chiaro: 'tipo non chiaro' };
+const votoHtml = v => !v ? '' : `<span class="voto ${v.voto >= 75 ? 'alto' : v.voto >= SOGLIA ? 'medio' : 'basso'}" title="Voto della tua IA locale">${v.voto}</span>`;
+const motivoHtml = v => !v ? '' : `<div class="hint ia">IA: ${TIPO_IA[v.tipo]}${v.paga ? ' · ' + esc(v.paga) : ''}${v.motivo ? ' — ' + esc(v.motivo) : ''}</div>`;
+
 function evidenzia(s, parole) {
   let h = esc(s);
   for (const p of parole) h = h.replace(reParola(esc(p)), '$1<mark>$2</mark>');
@@ -79,11 +90,12 @@ function renderOpp() {
   const tutti = filtrati(), l = renderSezioni(tutti);
   $('#oppNuovi').textContent = oppNuovi() || '';
   const errori = Object.entries(opp.stato || {}).filter(([, v]) => typeof v === 'string');
-  $('#oppStato').textContent = opp.quando
+  $('#oppStato').textContent = (opp.quando
     ? `Ultimo controllo ${new Date(opp.quando).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}${errori.length ? ` · non raggiungibili: ${errori.map(e => e[0]).join(', ')}` : ''}`
-    : 'Mai controllato';
+    : 'Mai controllato') + (iaStato ? ' · ' + iaStato : '');
   $('#oppLista').innerHTML = l.slice(0, 30).map(a => `<div class="opp ${opp.visti[a.id] ? '' : 'nuovo'}" data-id="${esc(a.id)}">
-      <div class="top"><span class="tt">${etichette(a)}${evidenzia(a.titolo, a.parole)}</span><span class="meta">${fa(a.data)}</span></div>
+      <div class="top"><span class="tt">${votoHtml(a.ia)}${etichette(a)}${evidenzia(a.titolo, a.parole)}</span><span class="meta">${fa(a.data)}</span></div>
+      ${motivoHtml(a.ia)}
       <div class="corpo">${evidenzia(a.testo, a.parole)}</div>
       <div class="flex">
         <a class="btn small" href="${esc(a.url)}" target="_blank" rel="noopener" data-apri>Leggi su ${esc(a.fonte)}</a>
@@ -94,6 +106,11 @@ function renderOpp() {
       <div class="hint">Fonte: <a href="${esc(a.fonteUrl)}" target="_blank" rel="noopener">${esc(a.fonte)}</a>${a.autore ? ' · ' + esc(a.autore) : ''}</div>
     </div>`).join('') ||
     `<p class="muted">${tutti.length ? 'Nessun annuncio in questa sezione.' : opp.quando ? 'Nessun annuncio nuovo con le tue parole chiave. Le bacheche di game dev si muovono lentamente: è normale trovarne pochi a settimana.' : 'Premi "Cerca ora" per il primo controllo.'}</p>`;
+  const nascosti = candidati().filter(nascostoIA).length;
+  if (nascosti) {
+    $('#oppLista').insertAdjacentHTML('beforeend', `<p class="hint">${mostraNascosti ? 'Stai vedendo anche' : 'Nascosti'} ${nascosti} annunci che la IA considera assunzioni da dipendente o non pagati. <button class="btn ghost small" id="oppMostraNascosti">${mostraNascosti ? 'Nascondili' : 'Mostrali'}</button></p>`);
+    $('#oppMostraNascosti').onclick = () => { mostraNascosti = !mostraNascosti; renderOpp(); };
+  }
   if (l.length > 30) $('#oppLista').insertAdjacentHTML('beforeend', `<p class="hint">Altri ${l.length - 30} annunci: scegli una sezione o scarta quelli che non ti interessano per vederli.</p>`);
 
   $('#oppLista').querySelectorAll('.opp').forEach(el => {
@@ -119,8 +136,39 @@ const salvaOpp = () => {
   // tiene solo gli annunci che corrispondono e i "visti" ancora presenti, per non riempire la memoria
   const ids = new Set(opp.annunci.map(a => a.id));
   for (const k of Object.keys(opp.visti)) if (!ids.has(k) && opp.visti[k] !== 'aggiunto') delete opp.visti[k];
+  for (const k of Object.keys(opp.voti)) if (!ids.has(k)) delete opp.voti[k];
   store.set('opp', opp);
 };
+
+/* ---------- voto della IA locale (Ollama) ---------- */
+let iaStato = '', valutando = false;
+const usaIA = () => !!window.api?.valutaIA && store.get('oppIA', true);
+// modello scelto nella scheda messaggi, altrimenti il primo adatto; null se Ollama non c'è (in silenzio)
+async function modelloIA() {
+  const r = await window.api.modelliIA().catch(() => ({ errore: 1 }));
+  if (r.errore || !r.modelli?.length) return null;
+  return modelloAdatto(r.modelli, store.get('llm', {}).modello);
+}
+// dà un voto agli annunci che ancora non ce l'hanno, uno alla volta; restituisce false se la IA non è disponibile
+async function valutaAnnunci() {
+  if (!usaIA() || valutando) return false;
+  const da = candidati().filter(a => !opp.voti[a.id]);
+  if (!da.length) return true;
+  valutando = true;
+  try {
+    const modello = await modelloIA();
+    if (!modello) return false;
+    const io = typeof profilo === 'function' ? profilo() : {};
+    const prof = [io.cosa, 'Unity e Unreal Engine, C# e C++'].filter(Boolean).join('; ');
+    for (let i = 0; i < da.length; i++) {
+      iaStato = `${modello} valuta gli annunci ${i + 1}/${da.length}…`; renderOpp();
+      const r = await window.api.valutaIA({ modello, annuncio: da[i], profilo: prof });
+      if (r.errore) { if (/non risponde/i.test(r.errore)) return false; continue; }
+      opp.voti[da[i].id] = r; salvaOpp();
+    }
+    return true;
+  } finally { valutando = false; iaStato = ''; renderOpp(); aggiornaBadge(); }
+}
 
 async function cercaOpp(manuale = false) {
   if (!window.api?.cercaOpportunita) { if (manuale) alert("La ricerca degli annunci funziona nell'app desktop."); return; }
@@ -129,16 +177,21 @@ async function cercaOpp(manuale = false) {
   }
   const b = $('#oppCerca'); b.disabled = true; b.textContent = 'Cerco…';
   try {
-    const prima = oppNuovi();
+    const prima = new Set(opp.annunci.map(a => a.id));
     const r = await window.api.cercaOpportunita();
     if (r.errore) throw new Error(r.errore);
     opp.annunci = r.annunci.filter(a => corrispondenze(a).length); opp.stato = r.stato; opp.quando = r.quando;
     salvaOpp(); renderOpp(); aggiornaBadge();
-    const nuovi = oppNuovi() - prima;
-    if (nuovi > 0 && !manuale && document.hidden !== false) {
-      try { new Notification('Partita IVA facile', { body: `${nuovi} ${nuovi === 1 ? 'nuovo annuncio' : 'nuovi annunci'} per te` }).onclick = () => vaiTab('clienti'); } catch (_) {}
+    b.disabled = false; b.textContent = 'Cerca ora';
+    const nuovi = () => filtrati().filter(a => !prima.has(a.id) && !opp.visti[a.id]);
+    if (manuale) toast(nuovi().length ? `${nuovi().length} annunci nuovi` : 'Nessun annuncio nuovo');
+    // con la IA la notifica arriva dopo il voto e conta solo gli annunci che vale la pena leggere
+    const conIA = await valutaAnnunci();
+    const buoni = nuovi().filter(a => !conIA || !a.ia || a.ia.voto >= SOGLIA);
+    if (buoni.length && !manuale && document.hidden !== false) {
+      const txt = buoni.length === 1 ? `Nuovo annuncio: ${buoni[0].titolo}` : `${buoni.length} nuovi annunci per te${conIA ? ` (il migliore: ${buoni[0].ia?.voto ?? '?'}/100)` : ''}`;
+      try { new Notification('Partita IVA facile', { body: txt }).onclick = () => vaiTab('clienti'); } catch (_) {}
     }
-    if (manuale) toast(nuovi > 0 ? `${nuovi} annunci nuovi` : 'Nessun annuncio nuovo');
   } catch (e) {
     if (manuale) toast('Ricerca non riuscita: ' + e.message);
   } finally { b.disabled = false; b.textContent = 'Cerca ora'; }
@@ -146,6 +199,9 @@ async function cercaOpp(manuale = false) {
 $('#oppCerca').onclick = () => cercaOpp(true);
 
 { const s = store.get('oppParole', null); $('#oppParole').value = s?.parole ?? PAROLE_STD; $('#oppEscludi').value = s?.escludi ?? ESCLUDI_STD; }
+if (!window.api?.valutaIA) $('#oppIA').closest('label').hidden = true;
+$('#oppIA').checked = store.get('oppIA', true);
+$('#oppIA').onchange = () => { store.set('oppIA', $('#oppIA').checked); renderOpp(); if ($('#oppIA').checked) valutaAnnunci(); };
 ['#oppParole', '#oppEscludi'].forEach(id => $(id).addEventListener('change', () => {
   store.set('oppParole', { parole: $('#oppParole').value, escludi: $('#oppEscludi').value });
   toast('Parole chiave salvate: valgono dal prossimo controllo'); renderOpp();
@@ -184,3 +240,4 @@ setInterval(forseCerca, 3600e3);
 const renderClientiBase = renderClienti;
 onTab.clienti = () => { renderClientiBase(); renderOpp(); };
 renderOpp(); aggiornaBadge();
+setTimeout(valutaAnnunci, 15000); // annunci rimasti senza voto (app chiusa a metà, Ollama spento)

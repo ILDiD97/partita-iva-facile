@@ -186,7 +186,7 @@
         <button class="btn small" id="oppCerca">Cerca ora</button>
       </div>
     </div>
-    <p class="hint">Ogni 6 ore l'app controlla da sola le bacheche pubbliche che lo permettono (Himalayas, Mastodon, Hacker News, Remotive, Remote OK, We Work Remotely) e ti mostra solo gli annunci con le tue parole chiave, divisi in sezioni.</p>
+    <p class="hint">Ogni 6 ore l'app controlla da sola le bacheche pubbliche che lo permettono (Himalayas, Mastodon, Hacker News, Remotive, Remote OK, We Work Remotely) e ti mostra solo gli annunci con le tue parole chiave, divisi in sezioni. Se hai Ollama, la tua IA locale dà a ognuno un voto da 0 a 100, nasconde le assunzioni da dipendente e ti avvisa solo per quelli buoni.</p>
     <div class="chips" id="oppSezioni"></div>
     <div class="chips" id="oppFonti"></div>
     <div id="oppLista"></div>
@@ -196,6 +196,7 @@
         <div><label for="oppParole">Cerca annunci che contengono (separate da virgola)</label><input id="oppParole"></div>
         <div><label for="oppEscludi">Ma non quelli che contengono</label><input id="oppEscludi"></div>
       </div>
+      <label class="hint"><input type="checkbox" id="oppIA"> Fai valutare gli annunci alla IA locale (Ollama): voto, tipo di lavoro e compenso. Niente esce dal computer.</label>
     </details>
     <h3>Altri siti da aprire a mano</h3>
     <p class="hint" style="margin-top:0">Non permettono la lettura automatica: le ricerche sono già impostate su Unity e Unreal.</p>

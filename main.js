@@ -69,6 +69,9 @@ ipcMain.handle('opp:cerca', async () => {
 ipcMain.handle('llm:modelli', async () => {
   try { return await require('./src/ollama.js').modelli(); } catch (err) { return { errore: err.message }; }
 });
+ipcMain.handle('llm:valuta', async (_e, dati) => {
+  try { return await require('./src/ollama.js').valuta(dati); } catch (err) { return { errore: err.message }; }
+});
 ipcMain.handle('llm:riscrivi', async (_e, dati) => {
   try { return await require('./src/ollama.js').riscrivi(dati); } catch (err) { return { errore: err.message }; }
 });

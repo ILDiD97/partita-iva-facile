@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld('api', {
   /** IA locale (Ollama): elenco modelli e riscrittura di un messaggio. */
   modelliIA: () => ipcRenderer.invoke('llm:modelli'),
   riscriviIA: (dati) => ipcRenderer.invoke('llm:riscrivi', dati),
+  /** IA locale: voto e tipo di lavoro di un annuncio. */
+  valutaIA: (dati) => ipcRenderer.invoke('llm:valuta', dati),
   /** Apre il programma di posta con un link mailto:. */
   apriEmail: (url) => ipcRenderer.invoke('email:apri', url),
 });
