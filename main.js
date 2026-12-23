@@ -94,6 +94,13 @@ ipcMain.handle('cv:scegli', async () => {
   return r.canceled ? null : r.filePaths[0];
 });
 
+// Licenze delle app date ai clienti (vedi src/licenze.js)
+const AZIONI_LICENZE = ['dati', 'aggiungiApp', 'eliminaApp', 'pubblica', 'ritira', 'salva', 'stato', 'elimina', 'togliPc', 'verifica'];
+ipcMain.handle('licenze', prova((azione, dati) => {
+  if (!AZIONI_LICENZE.includes(azione)) throw new Error('Azione non prevista');
+  return require('./src/licenze.js').apri(path.join(app.getPath('userData'), 'licenze.json'))[azione](dati || {});
+}));
+
 // Apre il programma di posta con il messaggio già compilato (solo link mailto:)
 ipcMain.handle('email:apri', (_e, url) => {
   if (!/^mailto:/i.test(String(url))) return false;

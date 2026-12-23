@@ -14,6 +14,8 @@ App desktop (Electron) per una partita IVA:
   (Himalayas, Mastodon, Hacker News, Remotive, Remote OK, We Work Remotely) e mostra gli annunci divisi in sezioni
   (Unity, Unreal, VR/AR, freelance, aperti all'Italia) e per sito,
   con le tue parole chiave, pronti da aggiungere ai contatti con la risposta già scritta.
+- **Licenze app** (prototipo): app che dai ai clienti, chiavi personali da sospendere o far scadere, numero di PC
+  e versioni da dare prima a chi fa da prova. Per ora sta tutto su questo computer: le app dei clienti non la controllano ancora.
 - **Guida Sella** e **Scadenze e codici**.
 
 ## Installazione e aggiornamenti

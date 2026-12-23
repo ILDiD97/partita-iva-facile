@@ -12,7 +12,7 @@
   },
   "scripts": {
     "start": "electron .",
-    "test": "node test/parser.test.mjs",
+    "test": "node test/parser.test.mjs && node test/licenze.test.mjs",
     "dist": "electron-builder --win nsis --publish never",
     "release": "electron-builder --win nsis --publish always"
   },

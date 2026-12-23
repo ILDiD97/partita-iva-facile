@@ -26,6 +26,8 @@ contextBridge.exposeInMainWorld('api', {
   inviaEmail: (dati) => ipcRenderer.invoke('invio:email', dati),
   inviaMastodon: (dati) => ipcRenderer.invoke('invio:mastodon', dati),
   scegliCv: () => ipcRenderer.invoke('cv:scegli'),
+  /** Licenze delle app date ai clienti (azioni in src/licenze.js). */
+  licenze: (azione, dati) => ipcRenderer.invoke('licenze', azione, dati),
   /** Apre il programma di posta con un link mailto:. */
   apriEmail: (url) => ipcRenderer.invoke('email:apri', url),
 });

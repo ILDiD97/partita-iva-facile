@@ -16,6 +16,7 @@
     <button data-t="f24">I miei F24</button>
     <button data-t="sim">Simulatore app banca</button>
     <button data-t="clienti">Clienti <span class="cnt" id="cliBadge"></span></button>
+    <button data-t="licenze">Licenze app</button>
     <button data-t="swipe">Swipe annunci</button>
     <button data-t="sella">Guida Sella</button>
     <button data-t="cal">Scadenze e codici</button>
@@ -301,6 +302,45 @@
   </div>
 </section>
 
+<!-- ================= LICENZE ================= -->
+<section class="tab" id="t-licenze">
+  <div class="note info">Prototipo: licenze e chiavi stanno solo su questo computer. Le app dei clienti non le controllano ancora.</div>
+  <div class="grid">
+  <div>
+    <div class="card">
+      <h2>Le tue app</h2>
+      <div id="licApp"></div>
+      <label for="licAppNome">Nuova app</label>
+      <div class="flex"><input id="licAppNome" style="flex:1;width:auto" placeholder="es. Giannotti in Fiera"><button class="btn small" id="licAppAggiungi">Aggiungi</button></div>
+      <div id="licVerBox" hidden>
+        <h3>Segna una versione</h3>
+        <div class="row2">
+          <div><label for="licVerApp">App</label><select id="licVerApp"></select></div>
+          <div><label for="licVer">Versione</label><input id="licVer" placeholder="1.2.3"></div>
+        </div>
+        <label for="licVerPer">Chi la riceve</label>
+        <select id="licVerPer"><option value="prova">Prima solo le licenze di prova</option><option value="tutti">Tutti</option></select>
+        <button class="btn small" id="licVerAggiungi" style="margin-top:10px">Segna versione</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Prova una chiave</h2>
+      <p class="hint" style="margin-top:0">Mostra la risposta che riceverebbe l'app del cliente.</p>
+      <div class="flex"><input id="licProvaChiave" style="flex:1;width:auto" autocomplete="off" aria-label="Chiave da provare" placeholder="XXXXX-XXXXX-XXXXX-XXXXX"><button class="btn small" id="licProva">Prova</button></div>
+      <div id="licProvaRis"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="flex" style="justify-content:space-between">
+      <h2 style="margin:0">Licenze dei clienti</h2>
+      <div class="flex"><input id="licCerca" style="width:auto" placeholder="Cerca" aria-label="Cerca una licenza"><button class="btn" id="licNuova" disabled>+ Licenza</button></div>
+    </div>
+    <div id="licEditor" style="display:none;margin-top:12px"></div>
+    <div id="licLista" style="margin-top:12px"></div>
+  </div>
+  </div>
+</section>
+
 <!-- ================= SWIPE ================= -->
 <section class="tab" id="t-swipe">
   <div class="card">
@@ -429,6 +469,7 @@
 <script src="calc.js"></script>
 <script src="f24.js"></script>
 <script src="clienti.js"></script>
+<script src="licenze.js"></script>
 <script src="opportunita.js"></script>
 <script src="swipe.js"></script>
 <script src="sim.js"></script>
