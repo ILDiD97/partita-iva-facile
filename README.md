@@ -23,8 +23,14 @@ App desktop (Electron) per una partita IVA:
 Scarica `Partita-IVA-facile-Setup-….exe` dalle [Releases](https://github.com/ILDiD97/partita-iva-facile/releases/latest)
 e installalo (Windows può mostrare l'avviso SmartScreen: "Ulteriori informazioni" → "Esegui comunque").
 
-Ogni push sul ramo `main` crea da solo una nuova versione (`.github/workflows/release.yml`):
-l'app installata la scarica in background e chiede di riavviarsi.
+Ogni Release contiene anche `…-portable.exe`, che non si installa e si aggiorna da solo all'avvio,
+e `…-fisso.exe`, che non si aggiorna mai.
+
+Per pubblicare una versione si alza `version` in `package.json` e si fa push su `main` (`.github/workflows/release.yml`):
+l'app installata e la portable la scaricano in background e chiedono di riavviarsi.
+
+`aggiorna.bat` scarica le modifiche del progetto e mette l'ultima portable in `bin\`; dopo ogni pull lo fa da solo
+(su un PC nuovo: `git config core.hooksPath .githooks`). `scegli-aggiornamento.bat` sceglie da dove si aggiorna la portable.
 
 ## Avvio in sviluppo
 

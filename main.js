@@ -111,7 +111,8 @@ ipcMain.handle('email:apri', (_e, url) => {
    A ogni push su GitHub viene pubblicata una nuova versione: l'app la scarica
    in background e propone di riavviarsi per installarla. */
 function avviaAggiornamenti() {
-  if (!app.isPackaged) return;
+  // le portable non passano da qui: una si aggiorna con auto-update.js, quella "fissa" mai
+  if (!app.isPackaged || process.env.PORTABLE_EXECUTABLE_FILE) return;
   const { autoUpdater } = require('electron-updater');
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
@@ -150,6 +151,7 @@ if (iPdf > 0) {
 } else app.whenReady().then(() => {
   creaFinestra();
   avviaAggiornamenti();
+  require('./auto-update').avvia();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) creaFinestra(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

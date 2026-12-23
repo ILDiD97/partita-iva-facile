@@ -1,0 +1,5 @@
+#!/bin/sh
+# Dopo ogni pull: scarica in bin/ la portable più recente, se ce n'è una nuova.
+# Non blocca mai il pull, anche se il download non riesce.
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(git rev-parse --show-toplevel)/scripts/update-exe.ps1" -DaHook || true
+exit 0

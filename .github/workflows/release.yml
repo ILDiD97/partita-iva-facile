@@ -1,6 +1,9 @@
-# A ogni push sul ramo main: prova il lettore F24, crea l'installer Windows
-# e lo pubblica come nuova release. L'app installata la scarica da sola.
-name: Nuova versione
+# Crea gli exe Windows e li pubblica in una Release di GitHub (funziona anche con repo privati).
+#   *-Setup-*.exe   installer, si aggiorna da solo (electron-updater, legge latest.yml)
+#   *-portable.exe  si aggiorna da solo      *-fisso.exe  non si aggiorna mai
+# Uso: alza "version" in package.json e fai push sul branch principale.
+# Se la Release v<versione> esiste già non fa niente. Avvio manuale: Actions > Run workflow.
+name: Build e Release
 
 on:
   push:
@@ -10,46 +13,58 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: release
-  cancel-in-progress: false
+concurrency: release
 
 jobs:
   release:
     runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v5
+      - name: Versione da package.json
+        id: v
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::La Release v$VERSION esiste già: aumenta la versione in package.json per crearne una nuova."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.v.outputs.exists == 'false'
         with:
           node-version: 22
           cache: npm
 
-      - name: Installa le dipendenze
-        run: npm ci
-
-      - name: Prova il lettore F24
-        run: npm test
-
-      - name: Numero di versione (0.2.<numero build>)
-        shell: bash
-        run: npm version "0.2.${{ github.run_number }}" --no-git-tag-version
-
-      # electron-builder crea solo i file (installer, blockmap, latest.yml)...
-      - name: Crea l'installer
-        run: npm run dist
-
-      # ...e qui vengono pubblicati tutti insieme in un'unica release
-      - name: Pubblica la release
+      # shell bash: PowerShell spezzerebbe gli argomenti -c.xxx
+      - name: Build exe (portable e fisso)
+        if: steps.v.outputs.exists == 'false'
         shell: bash
         run: |
-          V="0.2.${{ github.run_number }}"
-          gh release create "v$V" \
-            "dist/Partita-IVA-facile-Setup-$V.exe" \
-            "dist/Partita-IVA-facile-Setup-$V.exe.blockmap" \
-            dist/latest.yml \
-            --title "$V" --target "${{ github.sha }}" --latest \
-            --notes "Versione $V — ${MESSAGGIO%%$'\n'*}"
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MESSAGGIO: ${{ github.event.head_commit.message || 'build manuale' }}
+          npm ci
+          npm test
+          REPO="-c.extraMetadata.updateRepo=$GITHUB_REPOSITORY"
+          FISSO=$(node -p "require('./package.json').build.portable.artifactName.replace('portable', 'fisso')")
+          npx electron-builder --win --publish never "$REPO" -c.extraMetadata.esemplare=portable
+          npx electron-builder --win portable --publish never "$REPO" -c.extraMetadata.esemplare=fisso \
+            "-c.portable.artifactName=$FISSO"
+
+      - name: Pubblica la Release
+        if: steps.v.outputs.exists == 'false'
+        shell: bash
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          shopt -s nullglob
+          for TIPO in portable fisso; do
+            compgen -G "dist/*-$TIPO.exe" > /dev/null || { echo "::error::Manca l'exe $TIPO"; exit 1; }
+          done
+          [ -f dist/latest.yml ] || { echo "::error::Manca latest.yml: l'app installata non si aggiornerebbe"; exit 1; }
+          FILES=(dist/*.exe dist/*-Setup-*.exe.blockmap dist/latest.yml)
+          gh release create "v$V" "${FILES[@]}" \
+            --title "v$V" --target "$GITHUB_SHA" --generate-notes --latest

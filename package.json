@@ -1,7 +1,7 @@
 {
   "name": "partita-iva-facile",
   "productName": "Partita IVA facile",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Confronta forfettario e ordinario, legge gli F24 in PDF e simula la compilazione nell'app della banca.",
   "author": "ILDiD97",
   "main": "main.js",
@@ -22,13 +22,18 @@
     "files": [
       "main.js",
       "preload.js",
+      "auto-update.js",
       "app/**",
       "src/**",
       "package.json"
     ],
     "asarUnpack": [],
+    "extraResources": [
+      { "from": "scripts/update-exe.ps1", "to": "update-exe.ps1" },
+      { "from": "aggiornamento.ini", "to": "aggiornamento.ini" }
+    ],
     "win": {
-      "target": "nsis",
+      "target": ["nsis", "portable"],
       "icon": "build/icon.png"
     },
     "nsis": {
@@ -37,6 +42,9 @@
       "createDesktopShortcut": true,
       "shortcutName": "Partita IVA facile",
       "artifactName": "Partita-IVA-facile-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Partita-IVA-facile-${version}-portable.exe"
     },
     "publish": {
       "provider": "github",

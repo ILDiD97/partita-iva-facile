@@ -1,0 +1,5 @@
+#!/bin/sh
+# Come post-merge, per chi fa pull con rebase.
+[ "$1" = "rebase" ] || exit 0
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(git rev-parse --show-toplevel)/scripts/update-exe.ps1" -DaHook || true
+exit 0

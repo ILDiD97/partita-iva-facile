@@ -3,3 +3,4 @@ dist/
 *.pdf
 materiali/
 preset-messaggi.txt
+bin/
